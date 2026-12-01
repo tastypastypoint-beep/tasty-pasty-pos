@@ -895,13 +895,7 @@
     import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyDummyKeyForTastyPastyPoint",
-      authDomain: "tasty-pasty-point.firebaseapp.com",
-      databaseURL: "https://tasty-pasty-point-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "tasty-pasty-point",
-      storageBucket: "tasty-pasty-point.appspot.com",
-      messagingSenderId: "1234567890",
-      appId: "1:1234567890:web:abcdef123456"
+      databaseURL: "https://tasty-pasty-default-rtdb.asia-southeast1.firebasedatabase.app"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -1038,7 +1032,7 @@
       { id: 14, name: "মোজো", price: 20, stock: 120, image: "" },
       { id: 15, name: "মাম পানি", price: 20, stock: 150, image: "" },
       { id: 16, name: "রং চা", price: 10, stock: 200, image: "" },
-      { id: 17, name: "দুধ চা", price: 50, stock: 40, image: "" },
+      { id: 17, name: "দুধ চা স্পেশাল", price: 50, stock: 40, image: "" },
       { id: 18, name: "পটাটো চিপস", price: 25, stock: 40, image: "" },
       { id: 19, name: "কফি", price: 40, stock: 50, image: "" },
       { id: 20, name: "দই চিড়া", price: 60, stock: 40, image: "" }
@@ -1123,7 +1117,15 @@
     function persistProducts() {
       products = normalizeProducts(products);
       localStorage.setItem("pos_stock", JSON.stringify(products));
-      set(ref(db, `${ROOT_PATH}/products`), products).catch(() => {});
+      set(ref(db, `${ROOT_PATH}/products`), products)
+        .then(() => {
+          const badge = document.getElementById("syncStatus");
+          if (badge) badge.textContent = "🔥 Firebase Live";
+        })
+        .catch(() => {
+          const badge = document.getElementById("syncStatus");
+          if (badge) badge.textContent = "⚠️ অফলাইন মোড";
+        });
     }
 
     function persistSales() {
@@ -1153,17 +1155,29 @@
       }
     });
 
-    onValue(ref(db, `${ROOT_PATH}/products`), (snapshot) => {
-      const val = snapshot.val();
-      if (val) {
-        const normalized = normalizeProducts(val);
-        if (normalized.length > 0) {
-          products = normalized;
-          localStorage.setItem("pos_stock", JSON.stringify(products));
-          renderProducts();
+    onValue(
+      ref(db, `${ROOT_PATH}/products`),
+      (snapshot) => {
+        const val = snapshot.val();
+        const badge = document.getElementById("syncStatus");
+        if (badge) badge.textContent = "🔥 Firebase Live";
+        if (val) {
+          const normalized = normalizeProducts(val);
+          if (normalized.length > 0) {
+            products = normalized;
+            localStorage.setItem("pos_stock", JSON.stringify(products));
+            renderProducts();
+          }
+        } else {
+          persistProducts();
+          persistInvoiceSeq(invoiceSeq);
         }
+      },
+      () => {
+        const badge = document.getElementById("syncStatus");
+        if (badge) badge.textContent = "⚠️ অফলাইন মোড";
       }
-    });
+    );
 
     onValue(ref(db, `${ROOT_PATH}/orders`), (snapshot) => {
       const val = snapshot.val();
