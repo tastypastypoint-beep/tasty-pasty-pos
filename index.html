@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tasty & Pasty Point - POS</title>
+  <style>
+    :root {
+      --primary: #d81b60;
+      --primary-dark: #ad1457;
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --border: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Hind Siliguri", Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 36px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .shop-info {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .shop-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .shop-meta {
+      font-size: 0.74rem;
+      opacity: 0.95;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      margin-top: 5px;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(64px, auto));
+      gap: 5px;
+      flex: 0 0 auto;
+    }
+
+    @media (min-width: 768px) {
+      header {
+        padding: 16px 20px;
+      }
+      .shop-title {
+        font-size: 1.4rem;
+      }
+      .shop-meta {
+        font-size: 0.85rem;
+      }
+      .toolbar {
+        grid-template-columns: repeat(4, auto);
+        gap: 8px;
+      }
+    }
+
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+      line-height: 1.1;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    @media (min-width: 768px) {
+      .btn {
+        padding: 9px 12px;
+        font-size: 0.85rem;
+        gap: 6px;
+        border-radius: 10px;
+      }
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-light {
+      background: #fff;
+      color: var(--primary-dark);
+    }
+
+    .btn-amber {
+      background: #fde68a;
+      color: #78350f;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 16px auto;
+      padding: 0 14px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .product-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: box-shadow 0.15s ease, transform 0.15s ease;
+    }
+
+    .product-card:hover {
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .product-thumb {
+      width: 100%;
+      height: 118px;
+      border-radius: 10px;
+      background: #fdf2f8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 10px;
+      font-size: 2.2rem;
+    }
+
+    .product-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .product-name {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .product-stock {
+      font-size: 0.82rem;
+      color: var(--success);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .product-stock.low {
+      color: var(--danger);
+    }
+
+    .product-price {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      text-align: right;
+    }
+
+    .order-panel {
+      background: var(--card);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+      margin-top: 20px;
+      overflow: hidden;
+    }
+
+    .order-panel-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .order-items-box {
+      min-height: 170px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .empty-order {
+      min-height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9ca3af;
+      font-size: 0.92rem;
+    }
+
+    .order-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.9rem;
+    }
+
+    .order-line:last-child {
+      border-bottom: none;
+    }
+
+    .qty-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .order-panel-footer {
+      padding: 14px 16px;
+    }
+
+    .delivery-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .delivery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .delivery-btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1.5px solid var(--primary);
+      background: #fff;
+      color: var(--primary-dark);
+      transition: all 0.15s ease;
+    }
+
+    .delivery-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      border-color: var(--primary-dark);
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .total-amount {
+      color: var(--primary-dark);
+      font-size: 1.15rem;
+    }
+
+    .confirm-print-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(216, 27, 96, 0.25);
+    }
+
+    .confirm-print-btn:active {
+      transform: scale(0.99);
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    #pinModal {
+      z-index: 70;
+    }
+
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .pin-card {
+      background: #fdf2f8;
+      border: 1.5px solid #fbcfe8;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 330px;
+      padding: 14px;
+      box-shadow: 0 10px 26px rgba(173, 20, 87, 0.22);
+      color: #4a0d26;
+    }
+
+    .pin-card-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--primary-dark);
+    }
+
+    .pin-card-desc {
+      font-size: 0.8rem;
+      color: #6b2140;
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+
+    .pin-input-white {
+      width: 100%;
+      background: #ffffff;
+      color: #111827;
+      border: 1.5px solid #f472b6;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 3px;
+      outline: none;
+    }
+
+    .pin-input-white:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(216, 27, 96, 0.15);
+    }
+
+    .pin-error {
+      font-size: 0.76rem;
+      color: var(--danger);
+      font-weight: 700;
+      margin-top: 6px;
+      min-height: 16px;
+    }
+
+    .pin-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: #f3f4f6;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .manage-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+
+    .manage-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .manage-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .input-inline {
+      width: 90px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .input-url {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+
+    .label-muted {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .list-row {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .stat-box {
+      background: #fdf2f8;
+      border: 1px solid #fbcfe8;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box.half {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      margin-bottom: 0;
+    }
+
+    .stat-box.cash {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .stat-box.due {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    .archive-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 14px;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0;
+    }
+
+    .filter-select {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .receipt-sheet {
+      background: #fff;
+      color: #111827;
+      padding: 14px;
+      border: 1px dashed #9ca3af;
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+
+    .receipt-header {
+      text-align: center;
+      border-bottom: 1px dashed #9ca3af;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+
+    .receipt-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .receipt-meta {
+      font-size: 0.78rem;
+      color: #4b5563;
+      margin-top: 2px;
+    }
+
+    .receipt-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+    }
+
+    .receipt-table th,
+    .receipt-table td {
+      padding: 6px 4px;
+      border-bottom: 1px dotted #d1d5db;
+      text-align: left;
+    }
+
+    .receipt-table th:last-child,
+    .receipt-table td:last-child {
+      text-align: right;
+    }
+
+    .receipt-summary-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      font-size: 0.9rem;
+    }
+
+    .receipt-summary-line.grand {
+      font-weight: 700;
+      font-size: 1rem;
+      border-top: 1px dashed #9ca3af;
+      margin-top: 6px;
+      padding-top: 8px;
+    }
+
+    #printOnlyArea {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: #fff !important;
+        padding: 0 !important;
+      }
+      header,
+      main,
+      .modal-backdrop {
+        display: none !important;
+      }
+      #printOnlyArea {
+        display: block !important;
+        padding: 12px;
+        max-width: 380px;
+        margin: 0 auto;
+      }
+      .receipt-sheet {
+        border: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="shop-info">
+        <div class="shop-title">Tasty & Pasty Point</div>
+        <div class="shop-meta">SR Office Puthia, Rajshahi</div>
+        <div class="shop-meta">ফোন: ০১৩১৬০৮০৯৬০</div>
+        <div id="syncStatus" class="sync-badge">🔥 Firebase Live</div>
+      </div>
+      <div class="toolbar">
+        <button class="btn btn-light" onclick="openStockModal()">📦 স্টক</button>
+        <button class="btn btn-light" onclick="openPriceModal()">💲 মূল্য</button>
+        <button class="btn btn-amber" onclick="openDueModal()">📒 বাকি (<span id="dueCount">0</span>)</button>
+        <button class="btn btn-light" onclick="openReportModal()">📊 রিপোর্ট</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="section-title">মেনু ও পণ্যের তালিকা</div>
+    <div id="productGrid" class="grid"></div>
+
+    <section class="order-panel" id="currentOrderSection">
+      <div class="order-panel-header">
+        <span>বর্তমান অর্ডার</span>
+        <button class="btn btn-outline" style="padding:4px 8px; font-size:0.75rem;" onclick="clearCart()">মুছুন</button>
+      </div>
+      <div id="orderItemsContainer" class="order-items-box">
+        <div class="empty-order">কোনো পণ্য যোগ করা হয়নি</div>
+      </div>
+      <div class="order-panel-footer">
+        <div class="delivery-label">ডেলিভারির ধরন:</div>
+        <div class="delivery-grid">
+          <button type="button" id="cashDeliveryBtn" class="delivery-btn active" onclick="setDeliveryType('cash')">
+            💵 Cash Delivery
+          </button>
+          <button type="button" id="dueDeliveryBtn" class="delivery-btn" onclick="setDeliveryType('due')">
+            📝 Due Delivery
+          </button>
+        </div>
+        <div class="total-row">
+          <span>মোট টাকা:</span>
+          <span id="orderTotalAmount" class="total-amount">৳ 0</span>
+        </div>
+        <button type="button" class="confirm-print-btn" onclick="openCheckoutModal()">
+          অর্ডার কনফার্ম ও বিল প্রিন্ট করুন
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div id="printOnlyArea"></div>
+
+  <!-- Compact Pink PIN Modal with White Input -->
+  <div id="pinModal" class="modal-backdrop">
+    <div class="pin-card">
+      <div id="pinModalTitle" class="pin-card-title">🔐 পিন যাচাই</div>
+      <div id="pinModalDesc" class="pin-card-desc">পিন লিখুন:</div>
+      <input
+        id="pinModalInput"
+        type="password"
+        class="pin-input-white"
+        placeholder="****"
+        autocomplete="off"
+      />
+      <div id="pinModalError" class="pin-error"></div>
+      <div class="pin-actions">
+        <button type="button" class="btn btn-outline" style="padding:6px 10px; font-size:0.78rem;" onclick="cancelPinModal()">বাতিল</button>
+        <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:0.78rem;" onclick="submitPinModal()">কনফার্ম</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stock & Image Modal -->
+  <div id="stockModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">📦 পণ্যের স্টক ও ছবি ম্যানেজমেন্ট</div>
+        <button class="close-btn" onclick="closeModal('stockModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="label-muted" style="margin-bottom:10px;">
+          সরাসরি ছবির লিংক (যেমন <code>https://i.ibb.co.com/.../photo.jpg</code>) বসান।
+        </p>
+        <div id="stockModalList"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('stockModal')">বাতিল</button>
+        <button class="btn btn-primary" onclick="saveStockAndImages()">সংরক্ষণ ও বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Price Modal -->
+  <div id="priceModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">💲 পণ্যের মূল্য নির্ধারণ</div>
+        <button class="close-btn" onclick="closeModal('priceModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="label-muted" style="margin-bottom:10px;">
+          যেকোনো পণ্যের নতুন মূল্য (টাকায়) লিখে পরিবর্তন করুন:
+        </p>
+        <div id="priceModalList"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('priceModal')">বাতিল</button>
+        <button class="btn btn-primary" onclick="savePrices()">সংরক্ষণ ও বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="checkoutModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🧾 অর্ডার কনফার্ম ও বিল</div>
+        <button class="close-btn" onclick="closeModal('checkoutModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="checkoutSummary" style="margin-bottom:12px;"></div>
+        <label class="label-muted">কাস্টমারের নাম (বাকির ক্ষেত্রে আবশ্যক)</label>
+        <input id="customerNameInput" type="text" class="input-url" placeholder="কাস্টমারের নাম লিখুন" style="margin-bottom:10px;" />
+        <label class="label-muted">জমা টাকা (টাকায়)</label>
+        <input id="paidAmountInput" type="number" class="input-url" placeholder="জমা টাকা লিখুন" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-amber" onclick="confirmOrder(true)">Due Delivery</button>
+        <button class="btn btn-success" onclick="confirmOrder(false)">Cash Delivery</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt Preview Modal -->
+  <div id="receiptModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🧾 ক্যাশ মেমো / বিল রসিদ</div>
+        <button class="close-btn" onclick="closeModal('receiptModal')">×</button>
+      </div>
+      <div id="receiptModalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="printCurrentReceipt()">🖨️ প্রিন্ট / PDF সেভ করুন</button>
+        <button class="btn btn-outline" onclick="closeModal('receiptModal')">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Due Modal -->
+  <div id="dueModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">📒 বাকির হিসাব</div>
+        <button class="close-btn" onclick="closeModal('dueModal')">×</button>
+      </div>
+      <div id="dueModalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="closeModal('dueModal')">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Modal -->
+  <div id="reportModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">📊 বিক্রির রিপোর্ট</div>
+        <button class="close-btn" onclick="closeModal('reportModal')">×</button>
+      </div>
+      <div id="reportModalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="changeAdminPin()">🔐 পিন পরিবর্তন করুন</button>
+        <button class="btn btn-danger" onclick="clearReports()">সব রিপোর্ট রিসেট করুন</button>
+        <button class="btn btn-primary" onclick="closeModal('reportModal')">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDummyKeyForTastyPastyPoint",
+      authDomain: "tasty-pasty-point.firebaseapp.com",
+      databaseURL: "https://tasty-pasty-point-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tasty-pasty-point",
+      storageBucket: "tasty-pasty-point.appspot.com",
+      messagingSenderId: "1234567890",
+      appId: "1:1234567890:web:abcdef123456"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const ROOT_PATH = "tastyPastyPoint";
+
+    const DEFAULT_PIN = "1234";
+    let adminPin = localStorage.getItem("pos_admin_pin") || DEFAULT_PIN;
+    let pinResolver = null;
+
+    function persistAdminPin(nextPin) {
+      adminPin = String(nextPin).trim();
+      localStorage.setItem("pos_admin_pin", adminPin);
+      set(ref(db, `${ROOT_PATH}/adminPin`), adminPin).catch(() => {});
+    }
+
+    function openPinPrompt({ title, desc, placeholder = "****", validator }) {
+      return new Promise((resolve) => {
+        pinResolver = { resolve, validator };
+        document.getElementById("pinModalTitle").textContent = title || "🔐 পিন যাচাই";
+        document.getElementById("pinModalDesc").textContent = desc || "পিন লিখুন:";
+        const input = document.getElementById("pinModalInput");
+        input.value = "";
+        input.placeholder = placeholder;
+        document.getElementById("pinModalError").textContent = "";
+        document.getElementById("pinModal").classList.add("open");
+        setTimeout(() => input.focus(), 50);
+      });
+    }
+
+    window.cancelPinModal = function() {
+      const current = pinResolver;
+      pinResolver = null;
+      document.getElementById("pinModal").classList.remove("open");
+      if (current) current.resolve(null);
+    };
+
+    window.submitPinModal = function() {
+      const current = pinResolver;
+      if (!current) return;
+      const val = document.getElementById("pinModalInput").value.trim();
+      const check = current.validator ? current.validator(val) : { ok: true };
+      if (!check.ok) {
+        document.getElementById("pinModalError").textContent = check.message || "ভুল পিন!";
+        return;
+      }
+      pinResolver = null;
+      document.getElementById("pinModal").classList.remove("open");
+      current.resolve(val);
+    };
+
+    document.getElementById("pinModalInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        window.submitPinModal();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        window.cancelPinModal();
+      }
+    });
+
+    async function verifyPin(purposeText) {
+      const res = await openPinPrompt({
+        title: "🔐 পিন যাচাই",
+        desc: `${purposeText} করতে পিন লিখুন:`,
+        placeholder: "****",
+        validator: (val) =>
+          val === adminPin
+            ? { ok: true }
+            : { ok: false, message: "ভুল পিন! আবার চেষ্টা করুন।" }
+      });
+      return res !== null;
+    }
+
+    window.changeAdminPin = async function() {
+      const verified = await verifyPin("বর্তমান পিন দিয়ে নতুন পিন সেট");
+      if (!verified) return;
+
+      const firstNew = await openPinPrompt({
+        title: "🔑 নতুন পিন সেট",
+        desc: "নতুন পিন লিখুন (কমপক্ষে ৪ অক্ষর):",
+        placeholder: "নতুন পিন",
+        validator: (val) =>
+          val.length >= 4
+            ? { ok: true }
+            : { ok: false, message: "কমপক্ষে ৪ অক্ষরের পিন দিন।" }
+      });
+      if (!firstNew) return;
+
+      const secondNew = await openPinPrompt({
+        title: "🔑 পিন নিশ্চিত করুন",
+        desc: "নতুন পিন আবার লিখুন:",
+        placeholder: "আবার লিখুন",
+        validator: (val) =>
+          val === firstNew
+            ? { ok: true }
+            : { ok: false, message: "দুইবার লেখা পিন মেলেনি!" }
+      });
+      if (!secondNew) return;
+
+      persistAdminPin(secondNew);
+      alert("নতুন পিন সফলভাবে সংরক্ষণ করা হয়েছে!");
+    };
+
+    const DEFAULT_IMAGES = {
+      1: "https://i.ibb.co.com/9mhsM7JP/images-1.jpg",
+      4: "https://i.ibb.co.com/sdzSsgGQ/image.jpg",
+      13: "https://i.ibb.co.com/35jBr8pW/images-9.jpg"
+    };
+
+    const defaultProducts = [
+      { id: 1, name: "চিকেন বার্গার", price: 90, stock: 50, image: DEFAULT_IMAGES[1] },
+      { id: 2, name: "চিকেন চিজ বার্গার", price: 80, stock: 40, image: "" },
+      { id: 3, name: "ফ্রেঞ্চ ফ্রাই", price: 50, stock: 60, image: "" },
+      { id: 4, name: "পেটিজ", price: 30, stock: 100, image: DEFAULT_IMAGES[4] },
+      { id: 5, name: "ড্যানিশ", price: 25, stock: 45, image: "" },
+      { id: 6, name: "মিষ্টি কালো জাম", price: 30, stock: 80, image: "" },
+      { id: 7, name: "জলপাই জুস", price: 40, stock: 50, image: "" },
+      { id: 8, name: "মাল্টা জুস", price: 50, stock: 50, image: "" },
+      { id: 9, name: "আমড়া জুস", price: 25, stock: 50, image: "" },
+      { id: 10, name: "তেতুল জুস", price: 40, stock: 45, image: "" },
+      { id: 11, name: "মাল্টা জুস স্পেশাল", price: 50, stock: 40, image: "" },
+      { id: 12, name: "আমড়া জুস স্পেশাল", price: 25, stock: 40, image: "" },
+      { id: 13, name: "কোকাকোলা", price: 30, stock: 100, image: DEFAULT_IMAGES[13] },
+      { id: 14, name: "মোজো", price: 20, stock: 120, image: "" },
+      { id: 15, name: "মাম পানি", price: 20, stock: 150, image: "" },
+      { id: 16, name: "রং চা", price: 10, stock: 200, image: "" }
+    ];
+
+    function normalizeName(name) {
+      if (name === "লোকা কোলা" || name === "লোকাকোলা") return "কোকাকোলা";
+      return name;
+    }
+
+    function normalizeProducts(list) {
+      const base = Array.isArray(list) && list.length > 0 ? list : defaultProducts;
+      return base.map((item, idx) => {
+        const id = item.id ?? idx + 1;
+        const cleanUrl = typeof item.image === "string" ? item.image.trim() : "";
+        return {
+          id,
+          name: normalizeName(item.name || `পণ্য ${id}`),
+          price: Number(item.price) || 0,
+          stock: Number(item.stock) || 0,
+          image: cleanUrl || DEFAULT_IMAGES[id] || ""
+        };
+      });
+    }
+
+    function getCurrentYearMonth(isoDateStr) {
+      const d = isoDateStr ? new Date(isoDateStr) : new Date();
+      const valid = Number.isNaN(d.getTime()) ? new Date() : d;
+      const year = String(valid.getFullYear());
+      const month = String(valid.getMonth() + 1).padStart(2, "0");
+      return { year, month, yearMonth: `${year}-${month}` };
+    }
+
+    function enrichOrderRecord(order) {
+      const createdAt = order.createdAt || new Date().toISOString();
+      const ym = getCurrentYearMonth(createdAt);
+      return {
+        ...order,
+        createdAt,
+        year: order.year || ym.year,
+        month: order.month || ym.month,
+        yearMonth: order.yearMonth || ym.yearMonth
+      };
+    }
+
+    let products = normalizeProducts(JSON.parse(localStorage.getItem("pos_stock") || "null"));
+    let sales = (JSON.parse(localStorage.getItem("pos_sales") || "[]")).map(enrichOrderRecord);
+    let archiveSales = (JSON.parse(localStorage.getItem("pos_archive_sales") || "[]")).map(enrichOrderRecord);
+    let dueOrders = JSON.parse(localStorage.getItem("pos_due_orders") || "[]");
+    let invoiceSeq = Number(localStorage.getItem("pos_invoice_seq") || "1001");
+    let cart = {};
+    let deliveryType = "cash";
+    let lastReceiptOrder = null;
+    let selectedArchiveYear = "ALL";
+    let selectedArchiveMonth = "ALL";
+
+    function syncOrderIntoArchive(orderRecord) {
+      const normalized = enrichOrderRecord(orderRecord);
+      const idx = archiveSales.findIndex((a) => String(a.invoice) === String(normalized.invoice));
+      if (idx >= 0) {
+        archiveSales[idx] = { ...archiveSales[idx], ...normalized };
+      } else {
+        archiveSales.push(normalized);
+      }
+      localStorage.setItem("pos_archive_sales", JSON.stringify(archiveSales));
+      set(ref(db, `${ROOT_PATH}/archiveSales`), archiveSales).catch(() => {});
+    }
+
+    function persistProducts() {
+      products = normalizeProducts(products);
+      localStorage.setItem("pos_stock", JSON.stringify(products));
+      set(ref(db, `${ROOT_PATH}/products`), products).catch(() => {});
+    }
+
+    function persistSales() {
+      sales = sales.map(enrichOrderRecord);
+      localStorage.setItem("pos_sales", JSON.stringify(sales));
+      set(ref(db, `${ROOT_PATH}/orders`), sales).catch(() => {});
+      sales.forEach(syncOrderIntoArchive);
+    }
+
+    function persistDueOrders(nextDue = dueOrders) {
+      dueOrders = nextDue;
+      localStorage.setItem("pos_due_orders", JSON.stringify(dueOrders));
+      set(ref(db, `${ROOT_PATH}/dueOrders`), dueOrders).catch(() => {});
+    }
+
+    function persistInvoiceSeq(nextSeq = invoiceSeq) {
+      invoiceSeq = nextSeq;
+      localStorage.setItem("pos_invoice_seq", String(invoiceSeq));
+      set(ref(db, `${ROOT_PATH}/invoiceSeq`), invoiceSeq).catch(() => {});
+    }
+
+    onValue(ref(db, `${ROOT_PATH}/adminPin`), (snapshot) => {
+      const val = snapshot.val();
+      if (typeof val === "string" && val.trim().length >= 4) {
+        adminPin = val.trim();
+        localStorage.setItem("pos_admin_pin", adminPin);
+      }
+    });
+
+    onValue(ref(db, `${ROOT_PATH}/products`), (snapshot) => {
+      const val = snapshot.val();
+      if (Array.isArray(val) && val.length > 0) {
+        products = normalizeProducts(val);
+        localStorage.setItem("pos_stock", JSON.stringify(products));
+        renderProducts();
+      }
+    });
+
+    onValue(ref(db, `${ROOT_PATH}/orders`), (snapshot) => {
+      const val = snapshot.val();
+      if (Array.isArray(val)) {
+        sales = val.map(enrichOrderRecord);
+        localStorage.setItem("pos_sales", JSON.stringify(sales));
+      }
+    });
+
+    onValue(ref(db, `${ROOT_PATH}/archiveSales`), (snapshot) => {
+      const val = snapshot.val();
+      if (Array.isArray(val)) {
+        archiveSales = val.map(enrichOrderRecord);
+        localStorage.setItem("pos_archive_sales", JSON.stringify(archiveSales));
+        if (document.getElementById("reportModal")?.classList.contains("open")) {
+          renderArchiveSummaryBlock();
+        }
+      }
+    });
+
+    onValue(ref(db, `${ROOT_PATH}/dueOrders`), (snapshot) => {
+      const val = snapshot.val();
+      if (Array.isArray(val)) {
+        dueOrders = val;
+        localStorage.setItem("pos_due_orders", JSON.stringify(dueOrders));
+        updateDueBadge();
+      }
+    });
+
+    onValue(ref(db, `${ROOT_PATH}/invoiceSeq`), (snapshot) => {
+      const val = snapshot.val();
+      if (typeof val === "number" && val >= 1001) {
+        invoiceSeq = val;
+        localStorage.setItem("pos_invoice_seq", String(invoiceSeq));
+      }
+    });
+
+    window.setDeliveryType = function(type) {
+      deliveryType = type === "due" ? "due" : "cash";
+      document.getElementById("cashDeliveryBtn")?.classList.toggle("active", deliveryType === "cash");
+      document.getElementById("dueDeliveryBtn")?.classList.toggle("active", deliveryType === "due");
+    };
+
+    window.changeQty = function(id, delta) {
+      const prod = products.find((p) => p.id === id);
+      if (!prod) return;
+      const nextQty = (cart[id] || 0) + delta;
+      if (nextQty <= 0) {
+        delete cart[id];
+      } else if (nextQty > prod.stock) {
+        alert("পর্যাপ্ত স্টক নেই!");
+        return;
+      } else {
+        cart[id] = nextQty;
+      }
+      renderProducts();
+    };
+
+    window.renderProducts = function() {
+      const grid = document.getElementById("productGrid");
+      grid.innerHTML = "";
+      products.forEach((p) => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.onclick = () => addToCart(p.id);
+
+        const thumbHtml = p.image
+          ? `<img src="${p.image}" alt="${p.name}" onerror="this.parentElement.innerHTML='🍔';" />`
+          : `🍔`;
+
+        const qtyInCart = cart[p.id] || 0;
+        const badgeText = qtyInCart > 0 ? ` (${qtyInCart}টি)` : "";
+
+        card.innerHTML = `
+          <div>
+            <div class="product-thumb">${thumbHtml}</div>
+            <div class="product-name">${p.name}${badgeText}</div>
+            <div class="product-stock ${p.stock <= 10 ? "low" : ""}">স্টক: ${p.stock} পিস</div>
+          </div>
+          <div class="product-price">৳ ${p.price}</div>
+        `;
+        grid.appendChild(card);
+      });
+      renderOrderPanel();
+      updateDueBadge();
+    };
+
+    function addToCart(id) {
+      const prod = products.find((p) => p.id === id);
+      if (!prod) return;
+      const currentQty = cart[id] || 0;
+      if (currentQty + 1 > prod.stock) {
+        alert("পর্যাপ্ত স্টক নেই!");
+        return;
+      }
+      cart[id] = currentQty + 1;
+      renderProducts();
+    }
+
+    window.clearCart = function() {
+      cart = {};
+      renderProducts();
+    };
+
+    function renderOrderPanel() {
+      const container = document.getElementById("orderItemsContainer");
+      const entries = Object.entries(cart).filter(([, q]) => q > 0);
+      let totalAmount = 0;
+
+      if (entries.length === 0) {
+        container.innerHTML = `<div class="empty-order">কোনো পণ্য যোগ করা হয়নি</div>`;
+      } else {
+        container.innerHTML = entries
+          .map(([idStr, qty]) => {
+            const prod = products.find((p) => p.id === Number(idStr));
+            if (!prod) return "";
+            const sub = prod.price * qty;
+            totalAmount += sub;
+            return `
+              <div class="order-line">
+                <div>
+                  <strong>${prod.name}</strong><br/>
+                  <span class="label-muted">৳ ${prod.price} × ${qty} = ৳ ${sub}</span>
+                </div>
+                <div class="qty-controls">
+                  <button type="button" class="qty-btn" onclick="changeQty(${prod.id}, -1)">-</button>
+                  <span><strong>${qty}</strong></span>
+                  <button type="button" class="qty-btn" onclick="changeQty(${prod.id}, 1)">+</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      document.getElementById("orderTotalAmount").textContent = `৳ ${totalAmount}`;
+    }
+
+    function updateDueBadge() {
+      document.getElementById("dueCount").textContent = dueOrders.length;
+    }
+
+    window.openStockModal = async function() {
+      if (!(await verifyPin("স্টক ম্যানেজমেন্টে প্রবেশ"))) return;
+      const container = document.getElementById("stockModalList");
+      container.innerHTML = "";
+      products.forEach((p) => {
+        const div = document.createElement("div");
+        div.className = "manage-item";
+        div.innerHTML = `
+          <div class="manage-row">
+            <span class="manage-name">${p.name}</span>
+            <div>
+              <span class="label-muted">স্টক:</span>
+              <input type="number" class="input-inline" id="stock-input-${p.id}" value="${p.stock}" min="0" />
+              <span class="label-muted">পিস</span>
+            </div>
+          </div>
+          <label class="label-muted">ছবির URL:</label>
+          <input type="text" class="input-url" id="img-input-${p.id}" value="${p.image || ""}" placeholder="https://i.ibb.co.com/.../image.jpg" />
+        `;
+        container.appendChild(div);
+      });
+      document.getElementById("stockModal").classList.add("open");
+    };
+
+    window.saveStockAndImages = function() {
+      products = products.map((p) => {
+        const stockVal = Number(document.getElementById(`stock-input-${p.id}`)?.value);
+        const imgVal = document.getElementById(`img-input-${p.id}`)?.value?.trim() || "";
+        return {
+          ...p,
+          stock: Number.isNaN(stockVal) ? p.stock : Math.max(0, stockVal),
+          image: imgVal
+        };
+      });
+      persistProducts();
+      renderProducts();
+      closeModal("stockModal");
+    };
+
+    window.openPriceModal = async function() {
+      if (!(await verifyPin("মূল্য নির্ধারণে প্রবেশ"))) return;
+      const container = document.getElementById("priceModalList");
+      container.innerHTML = "";
+      products.forEach((p) => {
+        const div = document.createElement("div");
+        div.className = "manage-item";
+        div.innerHTML = `
+          <div class="manage-row" style="margin-bottom:0;">
+            <span class="manage-name">${p.name}</span>
+            <div>
+              <span class="label-muted">মূল্য: ৳</span>
+              <input type="number" class="input-inline" id="price-input-${p.id}" value="${p.price}" min="0" />
+            </div>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+      document.getElementById("priceModal").classList.add("open");
+    };
+
+    window.savePrices = function() {
+      products = products.map((p) => {
+        const priceVal = Number(document.getElementById(`price-input-${p.id}`)?.value);
+        return {
+          ...p,
+          price: Number.isNaN(priceVal) ? p.price : Math.max(0, priceVal)
+        };
+      });
+      persistProducts();
+      renderProducts();
+      closeModal("priceModal");
+    };
+
+    window.openCheckoutModal = function() {
+      const entries = Object.entries(cart).filter(([, q]) => q > 0);
+      if (entries.length === 0) {
+        alert("আগে অন্তত একটি পণ্য নির্বাচন করুন।");
+        return;
+      }
+      let total = 0;
+      const lines = entries.map(([idStr, qty]) => {
+        const prod = products.find((p) => p.id === Number(idStr));
+        const sub = prod.price * qty;
+        total += sub;
+        return `<div class="list-row"><span>${prod.name} × ${qty}</span><strong>৳ ${sub}</strong></div>`;
+      });
+      const modeLabel = deliveryType === "due" ? "Due Delivery (বাকি)" : "Cash Delivery (নগদ)";
+      document.getElementById("checkoutSummary").innerHTML =
+        lines.join("") +
+        `<div class="stat-box"><span>ধরন: ${modeLabel}</span><span>মোট: ৳ ${total}</span></div>`;
+      document.getElementById("customerNameInput").value = "";
+      document.getElementById("paidAmountInput").value = deliveryType === "due" ? 0 : total;
+      document.getElementById("checkoutModal").classList.add("open");
+    };
+
+    function buildReceiptHtml(order) {
+      const rows = (order.items || [])
+        .map(
+          (item) => `
+          <tr>
+            <td>${item.name}</td>
+            <td>${item.qty} × ৳${item.price}</td>
+            <td>৳ ${item.subtotal}</td>
+          </tr>
+        `
+        )
+        .join("");
+
+      return `
+        <div class="receipt-sheet">
+          <div class="receipt-header">
+            <div class="receipt-title">Tasty & Pasty Point</div>
+            <div class="receipt-meta">SR Office Puthia, Rajshahi</div>
+            <div class="receipt-meta">ফোন: ০১৩১৬০৮০৯৬০</div>
+            <div class="receipt-meta">মেমো নং: #${order.invoice} | ${order.date}</div>
+          </div>
+          <div class="receipt-summary-line">
+            <span>কাস্টমার: <strong>${order.customer}</strong></span>
+            <span><strong>${order.deliveryType}</strong></span>
+          </div>
+          <table class="receipt-table">
+            <thead>
+              <tr>
+                <th>আইটেম</th>
+                <th>পরিমাণ</th>
+                <th>টাকা</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div class="receipt-summary-line grand">
+            <span>মোট বিল</span>
+            <span>৳ ${order.total}</span>
+          </div>
+          <div class="receipt-summary-line">
+            <span>জমা</span>
+            <span>৳ ${order.paid}</span>
+          </div>
+          <div class="receipt-summary-line">
+            <span>বাকি</span>
+            <span>৳ ${order.due}</span>
+          </div>
+          <div class="receipt-meta" style="text-align:center; margin-top:10px;">
+            ধন্যবাদ! আবার আসবেন।
+          </div>
+        </div>
+      `;
+    }
+
+    window.showReceiptModal = function(order) {
+      if (!order) return;
+      lastReceiptOrder = order;
+      const html = buildReceiptHtml(order);
+      document.getElementById("receiptModalBody").innerHTML = html;
+      document.getElementById("printOnlyArea").innerHTML = html;
+      document.getElementById("receiptModal").classList.add("open");
+    };
+
+    window.printCurrentReceipt = function() {
+      if (!lastReceiptOrder) return;
+      document.getElementById("printOnlyArea").innerHTML = buildReceiptHtml(lastReceiptOrder);
+      window.print();
+    };
+
+    window.confirmOrder = function(isDue) {
+      const entries = Object.entries(cart).filter(([, q]) => q > 0);
+      if (entries.length === 0) return;
+
+      const customer = document.getElementById("customerNameInput").value.trim();
+      let total = 0;
+      const items = [];
+
+      for (const [idStr, qty] of entries) {
+        const prod = products.find((p) => p.id === Number(idStr));
+        if (!prod) continue;
+        prod.stock = Math.max(0, prod.stock - qty);
+        const subtotal = prod.price * qty;
+        total += subtotal;
+        items.push({ id: prod.id, name: prod.name, price: prod.price, qty, subtotal });
+      }
+
+      const paid = Number(document.getElementById("paidAmountInput").value || 0);
+      const dueAmount = isDue ? Math.max(0, total - paid) : 0;
+
+      if (isDue && !customer) {
+        alert("বাকি রাখার জন্য কাস্টমারের নাম লিখুন।");
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const ym = getCurrentYearMonth(nowIso);
+
+      const orderRecord = {
+        invoice: invoiceSeq,
+        date: new Date().toLocaleString("bn-BD"),
+        createdAt: nowIso,
+        year: ym.year,
+        month: ym.month,
+        yearMonth: ym.yearMonth,
+        customer: customer || "নগদ কাস্টমার",
+        deliveryType: isDue ? "Due Delivery" : "Cash Delivery",
+        total,
+        paid: isDue ? paid : total,
+        due: dueAmount,
+        items
+      };
+
+      sales.push(orderRecord);
+      persistSales();
+
+      if (isDue && dueAmount > 0) {
+        dueOrders.push(orderRecord);
+        persistDueOrders();
+      }
+
+      persistProducts();
+      persistInvoiceSeq(invoiceSeq + 1);
+      cart = {};
+      renderProducts();
+      closeModal("checkoutModal");
+      showReceiptModal(orderRecord);
+    };
+
+    window.openDueModal = function() {
+      const body = document.getElementById("dueModalBody");
+      if (dueOrders.length === 0) {
+        body.innerHTML = `<p class="label-muted">কোনো বাকির হিসাব নেই।</p>`;
+      } else {
+        body.innerHTML = dueOrders
+          .map(
+            (d, idx) => `
+          <div class="list-row">
+            <div>
+              <strong>${d.customer}</strong> <span class="label-muted">(#${d.invoice})</span><br/>
+              <span class="label-muted">বাকি: ৳ ${d.due}</span>
+            </div>
+            <button class="btn btn-success" onclick="settleDue(${idx})">পরিশোধ</button>
+          </div>`
+          )
+          .join("");
+      }
+      document.getElementById("dueModal").classList.add("open");
+    };
+
+    window.settleDue = function(index) {
+      const target = dueOrders[index];
+      if (!target) return;
+
+      const saleMatch = sales.find((s) => String(s.invoice) === String(target.invoice));
+      if (saleMatch) {
+        saleMatch.paid = Number(saleMatch.total) || 0;
+        saleMatch.due = 0;
+        saleMatch.deliveryType = saleMatch.deliveryType === "Due Delivery" ? "Cash Delivery" : (saleMatch.deliveryType || "Cash Delivery");
+        saleMatch.dueSettled = true;
+      }
+
+      const archiveMatch = archiveSales.find((a) => String(a.invoice) === String(target.invoice));
+      if (archiveMatch) {
+        archiveMatch.paid = Number(archiveMatch.total) || 0;
+        archiveMatch.due = 0;
+        archiveMatch.deliveryType = archiveMatch.deliveryType === "Due Delivery" ? "Cash Delivery" : (archiveMatch.deliveryType || "Cash Delivery");
+        archiveMatch.dueSettled = true;
+      }
+
+      dueOrders.splice(index, 1);
+      persistDueOrders();
+      persistSales();
+      openDueModal();
+    };
+
+    function summarizeOrders(list) {
+      const totalSales = list.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+      const totalDue = list.reduce((sum, s) => sum + (Number(s.due) || 0), 0);
+      const cashReceived = list.reduce((sum, s) => {
+        if (s.paid !== undefined && s.paid !== null && !Number.isNaN(Number(s.paid))) {
+          return sum + Number(s.paid);
+        }
+        return sum + Math.max(0, (Number(s.total) || 0) - (Number(s.due) || 0));
+      }, 0);
+      return { totalSales, cashReceived, totalDue };
+    }
+
+    window.updateArchiveFilter = function() {
+      selectedArchiveYear = document.getElementById("archiveYearSelect")?.value || "ALL";
+      selectedArchiveMonth = document.getElementById("archiveMonthSelect")?.value || "ALL";
+      renderArchiveSummaryBlock();
+    };
+
+    window.resetArchiveSales = async function() {
+      if (archiveSales.length === 0) {
+        alert("চলমান হিসাবে কোনো সংরক্ষিত ডেটা নেই।");
+        return;
+      }
+      if (!(await verifyPin("'চলমান হিসাব' রিসেট"))) {
+        return;
+      }
+      if (!confirm("আপনি কি পুরো মাস ও বছরের 'চলমান হিসাব' স্থায়ীভাবে মুছে ফেলতে চান?")) {
+        return;
+      }
+      if (!confirm("সতর্কতা: এটি মুছে গেলে আগের মাস/বছরের হিসাব আর ফেরত পাওয়া যাবে না। নিশ্চিতভাবে রিসেট করবেন?")) {
+        return;
+      }
+      archiveSales = [];
+      selectedArchiveYear = "ALL";
+      selectedArchiveMonth = "ALL";
+      localStorage.removeItem("pos_archive_sales");
+      set(ref(db, `${ROOT_PATH}/archiveSales`), []).catch(() => {});
+      renderArchiveSummaryBlock();
+    };
+
+    function renderArchiveSummaryBlock() {
+      const container = document.getElementById("archiveSummaryContainer");
+      if (!container) return;
+
+      const years = Array.from(new Set(archiveSales.map((o) => o.year).filter(Boolean))).sort().reverse();
+      if (years.length > 0 && selectedArchiveYear !== "ALL" && !years.includes(selectedArchiveYear)) {
+        selectedArchiveYear = "ALL";
+      }
+
+      const filtered = archiveSales.filter((o) => {
+        const yearOk = selectedArchiveYear === "ALL" || o.year === selectedArchiveYear;
+        const monthOk = selectedArchiveMonth === "ALL" || o.month === selectedArchiveMonth;
+        return yearOk && monthOk;
+      });
+
+      const stats = summarizeOrders(filtered);
+      const monthNames = {
+        "01": "জানুয়ারি", "02": "ফেব্রুয়ারি", "03": "মার্চ", "04": "এপ্রিল",
+        "05": "মে", "06": "জুন", "07": "জুলাই", "08": "আগস্ট",
+        "09": "সেপ্টেম্বর", "10": "অক্টোবর", "11": "নভেম্বর", "12": "ডিসেম্বর"
+      };
+
+      const yearOptions = [`<option value="ALL">সব বছর</option>`]
+        .concat(years.map((y) => `<option value="${y}" ${selectedArchiveYear === y ? "selected" : ""}>${y}</option>`))
+        .join("");
+
+      const monthOptions = [`<option value="ALL">সব মাস</option>`]
+        .concat(
+          Object.entries(monthNames).map(
+            ([m, label]) => `<option value="${m}" ${selectedArchiveMonth === m ? "selected" : ""}>${label}</option>`
+          )
+        )
+        .join("");
+
+      container.innerHTML = `
+        <div class="archive-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+            <div style="font-weight:700; font-size:0.95rem;">🗓️ চলমান হিসাব</div>
+            <button type="button" class="btn btn-danger" style="padding:5px 8px; font-size:0.74rem;" onclick="resetArchiveSales()">
+              চলমান হিসাব রিসেট করুন
+            </button>
+          </div>
+          <div class="label-muted">মোট সংরক্ষিত মেমো: ${filtered.length}টি</div>
+          <div class="filter-bar">
+            <select id="archiveYearSelect" class="filter-select" onchange="updateArchiveFilter()">${yearOptions}</select>
+            <select id="archiveMonthSelect" class="filter-select" onchange="updateArchiveFilter()">${monthOptions}</select>
+          </div>
+          <div class="stat-box" style="margin-bottom:8px;"><span>মোট বিক্রি</span><span>৳ ${stats.totalSales}</span></div>
+          <div class="stats-row" style="margin-bottom:0;">
+            <div class="stat-box cash half"><span>নগদ ক্যাশ</span><span>৳ ${stats.cashReceived}</span></div>
+            <div class="stat-box due half"><span>মোট বাকি</span><span>৳ ${stats.totalDue}</span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.openReportModal = function() {
+      const body = document.getElementById("reportModalBody");
+      const { totalSales, cashReceived, totalDue } = summarizeOrders(sales);
+
+      const listHtml =
+        sales.length === 0
+          ? `<p class="label-muted">বর্তমান সেশনের কোনো বিক্রির রিপোর্ট নেই।</p>`
+          : sales
+              .slice()
+              .reverse()
+              .map(
+                (s) => `
+              <div class="list-row">
+                <div>
+                  <strong>#${s.invoice}</strong> — ${s.customer} <span class="label-muted">(${s.deliveryType || "Cash Delivery"}${s.dueSettled ? " • বাকি পরিশোধিত" : ""})</span><br/>
+                  <span class="label-muted">${s.date}</span>
+                </div>
+                <div style="text-align:right;">
+                  <strong>৳ ${s.total}</strong><br/>
+                  <span class="label-muted">বাকি: ৳ ${Number(s.due) || 0}</span>
+                </div>
+              </div>`
+              )
+              .join("");
+
+      body.innerHTML = `
+        <div class="label-muted" style="margin-bottom:6px; font-weight:700;">বর্তমান রিপোর্ট (রিসেট করলে এটি মুছে যাবে)</div>
+        <div class="stat-box"><span>মোট বিক্রি</span><span>৳ ${totalSales}</span></div>
+        <div class="stats-row">
+          <div class="stat-box cash half"><span>নগদ ক্যাশ</span><span>৳ ${cashReceived}</span></div>
+          <div class="stat-box due half"><span>মোট বাকি</span><span>৳ ${totalDue}</span></div>
+        </div>
+        ${listHtml}
+        <div id="archiveSummaryContainer"></div>
+      `;
+      renderArchiveSummaryBlock();
+      document.getElementById("reportModal").classList.add("open");
+    };
+
+    window.clearReports = async function() {
+      if (!(await verifyPin("সব রিপোর্ট রিসেট"))) {
+        return;
+      }
+      if (confirm("আপনি কি বর্তমান রিপোর্ট, বাকি হিসাব ও স্টক রিসেট করতে চান? ('চলমান হিসাব' মুছবে না)")) {
+        const savedImages = {};
+        if (Array.isArray(products)) {
+          products.forEach((p) => {
+            if (p && p.id !== undefined && p.image && p.image.trim() !== "") {
+              savedImages[p.id] = p.image.trim();
+            }
+          });
+        }
+
+        localStorage.removeItem("pos_sales");
+        localStorage.removeItem("pos_due_orders");
+        localStorage.removeItem("pos_stock");
+        localStorage.removeItem("pos_invoice_seq");
+
+        sales = [];
+        dueOrders = [];
+        cart = {};
+
+        products = JSON.parse(JSON.stringify(defaultProducts)).map((p) => ({
+          ...p,
+          name: normalizeName(p.name),
+          image: savedImages[p.id] || DEFAULT_IMAGES[p.id] || p.image || ""
+        }));
+
+        persistProducts();
+        localStorage.setItem("pos_sales", JSON.stringify([]));
+        set(ref(db, `${ROOT_PATH}/orders`), []).catch(() => {});
+        persistDueOrders([]);
+        persistInvoiceSeq(1001);
+        renderProducts();
+        openReportModal();
+      }
+    };
+
+    window.closeModal = function(id) {
+      document.getElementById(id)?.classList.remove("open");
+    };
+
+    renderProducts();
+  </script>
+</body>
+</html>
