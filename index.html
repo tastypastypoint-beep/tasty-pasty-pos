@@ -800,7 +800,7 @@
       </div>
       <div class="modal-body">
         <p class="label-muted" style="margin-bottom:10px;">
-          সরাসরি ছবির লিংক (যেমন <code>https://i.ibb.co.com/.../photo.jpg</code>) বসান।
+          সরাসরি ছবির লিংক (যেমন <code>https://i.ibb.co.com/.../photo.jpg</code>) বসান বা ফাঁকা রাখলে ডিফল্ট আইকন দেখাবে।
         </p>
         <div id="stockModalList"></div>
       </div>
@@ -1013,17 +1013,27 @@
       alert("নতুন পিন সফলভাবে সংরক্ষণ করা হয়েছে!");
     };
 
+    // Broken/registration-banner ImgBB URLs removed so items show a clean fallback icon
+    const BLOCKED_IMAGE_URLS = new Set([
+      "https://i.ibb.co.com/sdzSsgGQ/image.jpg"
+    ]);
+
     const DEFAULT_IMAGES = {
       1: "https://i.ibb.co.com/9mhsM7JP/images-1.jpg",
-      4: "https://i.ibb.co.com/sdzSsgGQ/image.jpg",
       13: "https://i.ibb.co.com/35jBr8pW/images-9.jpg"
     };
+
+    function sanitizeImageUrl(url) {
+      const clean = typeof url === "string" ? url.trim() : "";
+      if (!clean || BLOCKED_IMAGE_URLS.has(clean)) return "";
+      return clean;
+    }
 
     const defaultProducts = [
       { id: 1, name: "চিকেন বার্গার", price: 90, stock: 50, image: DEFAULT_IMAGES[1] },
       { id: 2, name: "চিকেন চিজ বার্গার", price: 80, stock: 40, image: "" },
       { id: 3, name: "ফ্রেঞ্চ ফ্রাই", price: 50, stock: 60, image: "" },
-      { id: 4, name: "পেটিজ", price: 30, stock: 100, image: DEFAULT_IMAGES[4] },
+      { id: 4, name: "পেটিজ", price: 30, stock: 100, image: "" },
       { id: 5, name: "ড্যানিশ", price: 25, stock: 45, image: "" },
       { id: 6, name: "মিষ্টি কালো জাম", price: 30, stock: 80, image: "" },
       { id: 7, name: "জলপাই জুস", price: 40, stock: 50, image: "" },
@@ -1047,13 +1057,13 @@
       const base = Array.isArray(list) && list.length > 0 ? list : defaultProducts;
       return base.map((item, idx) => {
         const id = item.id ?? idx + 1;
-        const cleanUrl = typeof item.image === "string" ? item.image.trim() : "";
+        const cleanUrl = sanitizeImageUrl(item.image);
         return {
           id,
           name: normalizeName(item.name || `পণ্য ${id}`),
           price: Number(item.price) || 0,
           stock: Number(item.stock) || 0,
-          image: cleanUrl || DEFAULT_IMAGES[id] || ""
+          image: cleanUrl || sanitizeImageUrl(DEFAULT_IMAGES[id]) || ""
         };
       });
     }
@@ -1208,8 +1218,9 @@
         card.className = "product-card";
         card.onclick = () => addToCart(p.id);
 
-        const thumbHtml = p.image
-          ? `<img src="${p.image}" alt="${p.name}" onerror="this.parentElement.innerHTML='🍔';" />`
+        const validImg = sanitizeImageUrl(p.image);
+        const thumbHtml = validImg
+          ? `<img src="${validImg}" alt="${p.name}" onerror="this.remove();" />🍔`
           : `🍔`;
 
         const qtyInCart = cart[p.id] || 0;
@@ -1301,7 +1312,7 @@
             </div>
           </div>
           <label class="label-muted">ছবির URL:</label>
-          <input type="text" class="input-url" id="img-input-${p.id}" value="${p.image || ""}" placeholder="https://i.ibb.co.com/.../image.jpg" />
+          <input type="text" class="input-url" id="img-input-${p.id}" value="${sanitizeImageUrl(p.image)}" placeholder="https://i.ibb.co.com/.../image.jpg" />
         `;
         container.appendChild(div);
       });
@@ -1311,7 +1322,7 @@
     window.saveStockAndImages = function() {
       products = products.map((p) => {
         const stockVal = Number(document.getElementById(`stock-input-${p.id}`)?.value);
-        const imgVal = document.getElementById(`img-input-${p.id}`)?.value?.trim() || "";
+        const imgVal = sanitizeImageUrl(document.getElementById(`img-input-${p.id}`)?.value || "");
         return {
           ...p,
           stock: Number.isNaN(stockVal) ? p.stock : Math.max(0, stockVal),
@@ -1698,7 +1709,8 @@
         if (Array.isArray(products)) {
           products.forEach((p) => {
             if (p && p.id !== undefined && p.image && p.image.trim() !== "") {
-              savedImages[p.id] = p.image.trim();
+              const clean = sanitizeImageUrl(p.image);
+              if (clean) savedImages[p.id] = clean;
             }
           });
         }
@@ -1715,7 +1727,7 @@
         products = JSON.parse(JSON.stringify(defaultProducts)).map((p) => ({
           ...p,
           name: normalizeName(p.name),
-          image: savedImages[p.id] || DEFAULT_IMAGES[p.id] || p.image || ""
+          image: savedImages[p.id] || sanitizeImageUrl(DEFAULT_IMAGES[p.id]) || ""
         }));
 
         persistProducts();
