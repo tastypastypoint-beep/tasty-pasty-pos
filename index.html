@@ -434,6 +434,69 @@
       background: linear-gradient(180deg, #fffdfd 0%, #fdf2f8 100%);
     }
 
+    .discount-box {
+      background: #fff;
+      border: 1px solid #fbcfe8;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .discount-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .discount-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .discount-type-select {
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fdf2f8;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .discount-input {
+      width: 84px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      text-align: right;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .summary-sub-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .summary-discount-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--success);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
     .delivery-label {
       font-size: 0.85rem;
       color: var(--muted);
@@ -888,6 +951,11 @@
       font-size: 0.9rem;
     }
 
+    .receipt-summary-line.discount {
+      color: var(--success);
+      font-weight: 600;
+    }
+
     .receipt-summary-line.grand {
       font-weight: 700;
       font-size: 1rem;
@@ -956,6 +1024,36 @@
         <div class="empty-order">কোনো পণ্য যোগ করা হয়নি</div>
       </div>
       <div class="order-panel-footer">
+        <div class="discount-box">
+          <div class="discount-row">
+            <span style="font-size:0.88rem; font-weight:700;">🏷️ ডিসকাউন্ট (ছাড়):</span>
+            <div class="discount-controls">
+              <select id="discountTypeSelect" class="discount-type-select" onchange="onDiscountChange()">
+                <option value="amount">টাকা (৳)</option>
+                <option value="percent">শতাংশ (%)</option>
+              </select>
+              <input
+                id="discountValueInput"
+                type="number"
+                class="discount-input"
+                min="0"
+                step="any"
+                placeholder="0"
+                oninput="onDiscountChange()"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-sub-line">
+          <span>সাব-টোটাল:</span>
+          <span id="orderSubtotalAmount">৳ 0</span>
+        </div>
+        <div id="orderDiscountRow" class="summary-discount-line" style="display:none;">
+          <span id="orderDiscountLabel">ডিসকাউন্ট:</span>
+          <span id="orderDiscountAmount">- ৳ 0</span>
+        </div>
+
         <div class="delivery-label">ডেলিভারির ধরন:</div>
         <div class="delivery-grid">
           <button type="button" id="cashDeliveryBtn" class="delivery-btn active" onclick="setDeliveryType('cash')">
@@ -1103,6 +1201,26 @@
       </div>
       <div class="modal-body">
         <div id="checkoutSummary" style="margin-bottom:12px;"></div>
+        <div class="discount-box">
+          <div class="discount-row">
+            <span style="font-size:0.88rem; font-weight:700;">🏷️ ডিসকাউন্ট (ছাড়):</span>
+            <div class="discount-controls">
+              <select id="checkoutDiscountTypeSelect" class="discount-type-select" onchange="onCheckoutDiscountChange()">
+                <option value="amount">টাকা (৳)</option>
+                <option value="percent">শতাংশ (%)</option>
+              </select>
+              <input
+                id="checkoutDiscountValueInput"
+                type="number"
+                class="discount-input"
+                min="0"
+                step="any"
+                placeholder="0"
+                oninput="onCheckoutDiscountChange()"
+              />
+            </div>
+          </div>
+        </div>
         <label class="label-muted">কাস্টমারের নাম (বাকির ক্ষেত্রে আবশ্যক)</label>
         <input id="customerNameInput" type="text" class="input-url" placeholder="কাস্টমারের নাম লিখুন" style="margin-bottom:10px;" />
         <label class="label-muted">জমা টাকা (টাকায়)</label>
@@ -1278,9 +1396,41 @@
     let invoiceSeq = Number(localStorage.getItem("pos_invoice_seq") || "1001");
     let cart = {};
     let deliveryType = "cash";
+    let discountType = "amount";
+    let discountRawValue = 0;
     let lastReceiptOrder = null;
     let selectedArchiveYear = "ALL";
     let selectedArchiveMonth = "ALL";
+
+    function computeDiscountDetails(subtotal, type, rawVal) {
+      const safeSub = Math.max(0, Number(subtotal) || 0);
+      const val = Math.max(0, Number(rawVal) || 0);
+      if (safeSub === 0 || val === 0) {
+        return {
+          subtotal: safeSub,
+          discountAmount: 0,
+          netTotal: safeSub,
+          label: ""
+        };
+      }
+      if (type === "percent") {
+        const cappedPct = Math.min(100, val);
+        const amt = Math.min(safeSub, Math.round((safeSub * cappedPct) / 100));
+        return {
+          subtotal: safeSub,
+          discountAmount: amt,
+          netTotal: Math.max(0, safeSub - amt),
+          label: `ডিসকাউন্ট (${cappedPct}%):`
+        };
+      }
+      const amt = Math.min(safeSub, Math.round(val));
+      return {
+        subtotal: safeSub,
+        discountAmount: amt,
+        netTotal: Math.max(0, safeSub - amt),
+        label: "ডিসকাউন্ট (৳):"
+      };
+    }
 
     function setSyncBadge(text) {
       const badge = document.getElementById("syncStatus");
@@ -1319,12 +1469,17 @@
       });
     }
 
-    function getCurrentCartTotal() {
+    function getCurrentCartSubtotal() {
       return Object.entries(cart).reduce((sum, [idStr, qty]) => {
         if (!qty || qty <= 0) return sum;
         const prod = products.find((p) => p.id === Number(idStr));
         return sum + (prod ? prod.price * qty : 0);
       }, 0);
+    }
+
+    function getCurrentCartTotal() {
+      const sub = getCurrentCartSubtotal();
+      return computeDiscountDetails(sub, discountType, discountRawValue).netTotal;
     }
 
     function renderPaymentQrView() {
@@ -1622,6 +1777,12 @@
       }
     }
 
+    window.onDiscountChange = function() {
+      discountType = document.getElementById("discountTypeSelect")?.value === "percent" ? "percent" : "amount";
+      discountRawValue = Math.max(0, Number(document.getElementById("discountValueInput")?.value || 0));
+      renderOrderPanel();
+    };
+
     window.setDeliveryType = function(type) {
       deliveryType = type === "due" ? "due" : "cash";
       document.getElementById("cashDeliveryBtn")?.classList.toggle("active", deliveryType === "cash");
@@ -1688,13 +1849,16 @@
 
     window.clearCart = function() {
       cart = {};
+      discountRawValue = 0;
+      const dInput = document.getElementById("discountValueInput");
+      if (dInput) dInput.value = "";
       renderProducts();
     };
 
     function renderOrderPanel() {
       const container = document.getElementById("orderItemsContainer");
       const entries = Object.entries(cart).filter(([, q]) => q > 0);
-      let totalAmount = 0;
+      let subtotal = 0;
 
       if (entries.length === 0) {
         container.innerHTML = `<div class="empty-order">কোনো পণ্য যোগ করা হয়নি</div>`;
@@ -1704,7 +1868,7 @@
             const prod = products.find((p) => p.id === Number(idStr));
             if (!prod) return "";
             const sub = prod.price * qty;
-            totalAmount += sub;
+            subtotal += sub;
             return `
               <div class="order-line">
                 <div>
@@ -1722,7 +1886,19 @@
           .join("");
       }
 
-      document.getElementById("orderTotalAmount").textContent = `৳ ${totalAmount}`;
+      const disc = computeDiscountDetails(subtotal, discountType, discountRawValue);
+      document.getElementById("orderSubtotalAmount").textContent = `৳ ${disc.subtotal}`;
+
+      const discRow = document.getElementById("orderDiscountRow");
+      if (disc.discountAmount > 0) {
+        discRow.style.display = "flex";
+        document.getElementById("orderDiscountLabel").textContent = disc.label;
+        document.getElementById("orderDiscountAmount").textContent = `- ৳ ${disc.discountAmount}`;
+      } else {
+        discRow.style.display = "none";
+      }
+
+      document.getElementById("orderTotalAmount").textContent = `৳ ${disc.netTotal}`;
     }
 
     function updateDueBadge() {
@@ -1920,25 +2096,54 @@
       closeModal("priceModal");
     };
 
+    function renderCheckoutSummaryBox() {
+      const entries = Object.entries(cart).filter(([, q]) => q > 0);
+      let subtotal = 0;
+      const lines = entries.map(([idStr, qty]) => {
+        const prod = products.find((p) => p.id === Number(idStr));
+        const sub = prod.price * qty;
+        subtotal += sub;
+        return `<div class="list-row"><span>${prod.name} × ${qty}</span><strong>৳ ${sub}</strong></div>`;
+      });
+
+      const cType = document.getElementById("checkoutDiscountTypeSelect")?.value === "percent" ? "percent" : "amount";
+      const cRaw = Math.max(0, Number(document.getElementById("checkoutDiscountValueInput")?.value || 0));
+      const disc = computeDiscountDetails(subtotal, cType, cRaw);
+      const modeLabel = deliveryType === "due" ? "Due Delivery (বাকি)" : "Cash Delivery (নগদ)";
+
+      const discLineHtml =
+        disc.discountAmount > 0
+          ? `<div class="summary-discount-line" style="padding:0 4px;"><span>${disc.label}</span><span>- ৳ ${disc.discountAmount}</span></div>`
+          : ``;
+
+      document.getElementById("checkoutSummary").innerHTML =
+        lines.join("") +
+        `<div class="summary-sub-line" style="padding:6px 4px 0;"><span>সাব-টোটাল:</span><span>৳ ${disc.subtotal}</span></div>` +
+        discLineHtml +
+        `<div class="stat-box"><span>ধরন: ${modeLabel}</span><span>মোট: ৳ ${disc.netTotal}</span></div>`;
+
+      return disc;
+    }
+
+    window.onCheckoutDiscountChange = function() {
+      const disc = renderCheckoutSummaryBox();
+      const paidEl = document.getElementById("paidAmountInput");
+      if (paidEl && deliveryType !== "due") {
+        paidEl.value = disc.netTotal;
+      }
+    };
+
     window.openCheckoutModal = function() {
       const entries = Object.entries(cart).filter(([, q]) => q > 0);
       if (entries.length === 0) {
         alert("আগে অন্তত একটি পণ্য নির্বাচন করুন।");
         return;
       }
-      let total = 0;
-      const lines = entries.map(([idStr, qty]) => {
-        const prod = products.find((p) => p.id === Number(idStr));
-        const sub = prod.price * qty;
-        total += sub;
-        return `<div class="list-row"><span>${prod.name} × ${qty}</span><strong>৳ ${sub}</strong></div>`;
-      });
-      const modeLabel = deliveryType === "due" ? "Due Delivery (বাকি)" : "Cash Delivery (নগদ)";
-      document.getElementById("checkoutSummary").innerHTML =
-        lines.join("") +
-        `<div class="stat-box"><span>ধরন: ${modeLabel}</span><span>মোট: ৳ ${total}</span></div>`;
+      document.getElementById("checkoutDiscountTypeSelect").value = discountType;
+      document.getElementById("checkoutDiscountValueInput").value = discountRawValue > 0 ? discountRawValue : "";
+      const disc = renderCheckoutSummaryBox();
       document.getElementById("customerNameInput").value = "";
-      document.getElementById("paidAmountInput").value = deliveryType === "due" ? 0 : total;
+      document.getElementById("paidAmountInput").value = deliveryType === "due" ? 0 : disc.netTotal;
       document.getElementById("checkoutModal").classList.add("open");
     };
 
@@ -1954,6 +2159,13 @@
         `
         )
         .join("");
+
+      const subVal = Number(order.subtotal ?? order.total) || 0;
+      const discVal = Number(order.discount) || 0;
+      const discHtml =
+        discVal > 0
+          ? `<div class="receipt-summary-line discount"><span>ডিসকাউন্ট</span><span>- ৳ ${discVal}</span></div>`
+          : ``;
 
       return `
         <div class="receipt-sheet">
@@ -1977,6 +2189,11 @@
             </thead>
             <tbody>${rows}</tbody>
           </table>
+          <div class="receipt-summary-line">
+            <span>সাব-টোটাল</span>
+            <span>৳ ${subVal}</span>
+          </div>
+          ${discHtml}
           <div class="receipt-summary-line grand">
             <span>মোট বিল</span>
             <span>৳ ${order.total}</span>
@@ -2016,17 +2233,22 @@
       if (entries.length === 0) return;
 
       const customer = document.getElementById("customerNameInput").value.trim();
-      let total = 0;
+      let subtotal = 0;
       const items = [];
 
       for (const [idStr, qty] of entries) {
         const prod = products.find((p) => p.id === Number(idStr));
         if (!prod) continue;
         prod.stock = Math.max(0, prod.stock - qty);
-        const subtotal = prod.price * qty;
-        total += subtotal;
-        items.push({ id: prod.id, name: prod.name, price: prod.price, qty, subtotal });
+        const lineSub = prod.price * qty;
+        subtotal += lineSub;
+        items.push({ id: prod.id, name: prod.name, price: prod.price, qty, subtotal: lineSub });
       }
+
+      const cType = document.getElementById("checkoutDiscountTypeSelect")?.value === "percent" ? "percent" : "amount";
+      const cRaw = Math.max(0, Number(document.getElementById("checkoutDiscountValueInput")?.value || 0));
+      const disc = computeDiscountDetails(subtotal, cType, cRaw);
+      const total = disc.netTotal;
 
       const paid = Number(document.getElementById("paidAmountInput").value || 0);
       const dueAmount = isDue ? Math.max(0, total - paid) : 0;
@@ -2048,6 +2270,8 @@
         yearMonth: ym.yearMonth,
         customer: customer || "নগদ কাস্টমার",
         deliveryType: isDue ? "Due Delivery" : "Cash Delivery",
+        subtotal,
+        discount: disc.discountAmount,
         total,
         paid: isDue ? paid : total,
         due: dueAmount,
@@ -2065,6 +2289,9 @@
       persistProducts();
       persistInvoiceSeq(invoiceSeq + 1);
       cart = {};
+      discountRawValue = 0;
+      const dInput = document.getElementById("discountValueInput");
+      if (dInput) dInput.value = "";
       renderProducts();
       closeModal("checkoutModal");
       showReceiptModal(orderRecord);
@@ -2228,7 +2455,7 @@
               <div class="list-row">
                 <div>
                   <strong>#${s.invoice}</strong> — ${s.customer} <span class="label-muted">(${s.deliveryType || "Cash Delivery"}${s.dueSettled ? " • বাকি পরিশোধিত" : ""})</span><br/>
-                  <span class="label-muted">${s.date}</span>
+                  <span class="label-muted">${s.date}${Number(s.discount) > 0 ? ` • ছাড়: ৳ ${s.discount}` : ""}</span>
                 </div>
                 <div style="text-align:right;">
                   <strong>৳ ${s.total}</strong><br/>
