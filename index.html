@@ -526,11 +526,19 @@
       align-items: center;
       gap: 10px;
       margin-bottom: 8px;
+      flex-wrap: wrap;
     }
 
     .manage-name {
       font-weight: 700;
       font-size: 0.95rem;
+    }
+
+    .manage-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .input-inline {
@@ -725,14 +733,14 @@
         <div class="shop-title">Tasty & Pasty Point</div>
         <div class="shop-meta">SR Office Puthia, Rajshahi</div>
         <div class="shop-meta">ফোন: ০১৩১৬০৮০৯৬০</div>
-        <div id="syncStatus" class="sync-badge">🔥 Firebase Live</div>
+        <div id="syncStatus" class="sync-badge">💾 লোকাল রেডি</div>
       </div>
       <div class="toolbar">
-        <button class="btn btn-light" onclick="openAddProductModal()">➕ নতুন পণ্য</button>
-        <button class="btn btn-light" onclick="openStockModal()">📦 স্টক</button>
-        <button class="btn btn-light" onclick="openPriceModal()">💲 মূল্য</button>
-        <button class="btn btn-amber" onclick="openDueModal()">📒 বাকি (<span id="dueCount">0</span>)</button>
-        <button class="btn btn-light" onclick="openReportModal()">📊 রিপোর্ট</button>
+        <button type="button" class="btn btn-light" onclick="openAddProductModal()">➕ নতুন পণ্য</button>
+        <button type="button" class="btn btn-light" onclick="openStockModal()">📦 স্টক</button>
+        <button type="button" class="btn btn-light" onclick="openPriceModal()">💲 মূল্য</button>
+        <button type="button" class="btn btn-amber" onclick="openDueModal()">📒 বাকি (<span id="dueCount">0</span>)</button>
+        <button type="button" class="btn btn-light" onclick="openReportModal()">📊 রিপোর্ট</button>
       </div>
     </div>
   </header>
@@ -744,7 +752,7 @@
     <section class="order-panel" id="currentOrderSection">
       <div class="order-panel-header">
         <span>বর্তমান অর্ডার</span>
-        <button class="btn btn-outline" style="padding:4px 8px; font-size:0.75rem;" onclick="clearCart()">মুছুন</button>
+        <button type="button" class="btn btn-outline" style="padding:4px 8px; font-size:0.75rem;" onclick="clearCart()">মুছুন</button>
       </div>
       <div id="orderItemsContainer" class="order-items-box">
         <div class="empty-order">কোনো পণ্য যোগ করা হয়নি</div>
@@ -795,7 +803,7 @@
     <div class="modal">
       <div class="modal-header">
         <div class="modal-title">➕ নতুন পণ্য যোগ করুন</div>
-        <button class="close-btn" onclick="closeModal('addProductModal')">×</button>
+        <button type="button" class="close-btn" onclick="closeModal('addProductModal')">×</button>
       </div>
       <div class="modal-body">
         <label class="label-muted">পণ্যের নাম *</label>
@@ -811,8 +819,8 @@
         <input id="newProdImageInput" type="text" class="input-url" placeholder="https://i.ibb.co.com/.../image.jpg" />
       </div>
       <div class="modal-footer">
-        <button class="btn btn-outline" onclick="closeModal('addProductModal')">বাতিল</button>
-        <button class="btn btn-primary" onclick="saveNewProduct()">সংরক্ষণ করুন</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('addProductModal')">বাতিল</button>
+        <button type="button" class="btn btn-primary" onclick="saveNewProduct()">সংরক্ষণ করুন</button>
       </div>
     </div>
   </div>
@@ -821,17 +829,17 @@
     <div class="modal">
       <div class="modal-header">
         <div class="modal-title">📦 পণ্যের স্টক ও ছবি ম্যানেজমেন্ট</div>
-        <button class="close-btn" onclick="closeModal('stockModal')">×</button>
+        <button type="button" class="close-btn" onclick="closeModal('stockModal')">×</button>
       </div>
       <div class="modal-body">
         <p class="label-muted" style="margin-bottom:10px;">
-          সরাসরি ছবির লিংক (যেমন <code>https://i.ibb.co.com/.../photo.jpg</code>) বসান বা ফাঁকা রাখুন।
+          সরাসরি ছবির লিংক (যেমন <code>https://i.ibb.co.com/.../photo.jpg</code>) বসান বা ফাঁকা রাখুন। প্রয়োজনে ডান পাশের <strong>🗑️ মুছুন</strong> বাটনে চাপুন।
         </p>
         <div id="stockModalList"></div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-outline" onclick="closeModal('stockModal')">বাতিল</button>
-        <button class="btn btn-primary" onclick="saveStockAndImages()">সংরক্ষণ ও বন্ধ করুন</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('stockModal')">বাতিল</button>
+        <button type="button" class="btn btn-primary" onclick="saveStockAndImages()">সংরক্ষণ ও বন্ধ করুন</button>
       </div>
     </div>
   </div>
@@ -840,17 +848,17 @@
     <div class="modal">
       <div class="modal-header">
         <div class="modal-title">💲 পণ্যের মূল্য নির্ধারণ</div>
-        <button class="close-btn" onclick="closeModal('priceModal')">×</button>
+        <button type="button" class="close-btn" onclick="closeModal('priceModal')">×</button>
       </div>
       <div class="modal-body">
         <p class="label-muted" style="margin-bottom:10px;">
-          যেকোনো পণ্যের নতুন মূল্য (টাকায়) লিখে পরিবর্তন করুন:
+          যেকোনো পণ্যের নতুন মূল্য (টাকায়) লিখে পরিবর্তন করুন বা পণ্য মুছে ফেলুন:
         </p>
         <div id="priceModalList"></div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-outline" onclick="closeModal('priceModal')">বাতিল</button>
-        <button class="btn btn-primary" onclick="savePrices()">সংরক্ষণ ও বন্ধ করুন</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('priceModal')">বাতিল</button>
+        <button type="button" class="btn btn-primary" onclick="savePrices()">সংরক্ষণ ও বন্ধ করুন</button>
       </div>
     </div>
   </div>
@@ -859,7 +867,7 @@
     <div class="modal">
       <div class="modal-header">
         <div class="modal-title">🧾 অর্ডার কনফার্ম ও বিল</div>
-        <button class="close-btn" onclick="closeModal('checkoutModal')">×</button>
+        <button type="button" class="close-btn" onclick="closeModal('checkoutModal')">×</button>
       </div>
       <div class="modal-body">
         <div id="checkoutSummary" style="margin-bottom:12px;"></div>
@@ -869,8 +877,8 @@
         <input id="paidAmountInput" type="number" class="input-url" placeholder="জমা টাকা লিখুন" />
       </div>
       <div class="modal-footer">
-        <button class="btn btn-amber" onclick="confirmOrder(true)">Due Delivery</button>
-        <button class="btn btn-success" onclick="confirmOrder(false)">Cash Delivery</button>
+        <button type="button" class="btn btn-amber" onclick="confirmOrder(true)">Due Delivery</button>
+        <button type="button" class="btn btn-success" onclick="confirmOrder(false)">Cash Delivery</button>
       </div>
     </div>
   </div>
@@ -879,12 +887,12 @@
     <div class="modal">
       <div class="modal-header">
         <div class="modal-title">🧾 ক্যাশ মেমো / বিল রসিদ</div>
-        <button class="close-btn" onclick="closeModal('receiptModal')">×</button>
+        <button type="button" class="close-btn" onclick="closeModal('receiptModal')">×</button>
       </div>
       <div id="receiptModalBody" class="modal-body"></div>
       <div class="modal-footer">
-        <button class="btn btn-primary" onclick="printCurrentReceipt()">🖨️ প্রিন্ট / PDF সেভ করুন</button>
-        <button class="btn btn-outline" onclick="closeModal('receiptModal')">বন্ধ করুন</button>
+        <button type="button" class="btn btn-primary" onclick="printCurrentReceipt()">🖨️ প্রিন্ট / PDF সেভ করুন</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('receiptModal')">বন্ধ করুন</button>
       </div>
     </div>
   </div>
@@ -893,11 +901,11 @@
     <div class="modal">
       <div class="modal-header">
         <div class="modal-title">📒 বাকির হিসাব</div>
-        <button class="close-btn" onclick="closeModal('dueModal')">×</button>
+        <button type="button" class="close-btn" onclick="closeModal('dueModal')">×</button>
       </div>
       <div id="dueModalBody" class="modal-body"></div>
       <div class="modal-footer">
-        <button class="btn btn-primary" onclick="closeModal('dueModal')">বন্ধ করুন</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal('dueModal')">বন্ধ করুন</button>
       </div>
     </div>
   </div>
@@ -906,37 +914,169 @@
     <div class="modal">
       <div class="modal-header">
         <div class="modal-title">📊 বিক্রির রিপোর্ট</div>
-        <button class="close-btn" onclick="closeModal('reportModal')">×</button>
+        <button type="button" class="close-btn" onclick="closeModal('reportModal')">×</button>
       </div>
       <div id="reportModalBody" class="modal-body"></div>
       <div class="modal-footer">
-        <button class="btn btn-outline" onclick="changeAdminPin()">🔐 পিন পরিবর্তন করুন</button>
-        <button class="btn btn-danger" onclick="clearReports()">সব রিপোর্ট রিসেট করুন</button>
-        <button class="btn btn-primary" onclick="closeModal('reportModal')">বন্ধ করুন</button>
+        <button type="button" class="btn btn-outline" onclick="changeAdminPin()">🔐 পিন পরিবর্তন করুন</button>
+        <button type="button" class="btn btn-danger" onclick="clearReports()">সব রিপোর্ট রিসেট করুন</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal('reportModal')">বন্ধ করুন</button>
       </div>
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-    const firebaseConfig = {
-      databaseURL: "https://tasty-pasty-default-rtdb.asia-southeast1.firebasedatabase.app"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
+  <script>
+    const FIREBASE_DB_URL = "https://tasty-pasty-default-rtdb.asia-southeast1.firebasedatabase.app";
     const ROOT_PATH = "tastyPastyPoint";
-
     const DEFAULT_PIN = "1234";
+
     let adminPin = localStorage.getItem("pos_admin_pin") || DEFAULT_PIN;
     let pinResolver = null;
+
+    const BLOCKED_IMAGE_URLS = new Set([
+      "https://i.ibb.co.com/sdzSsgGQ/image.jpg"
+    ]);
+
+    const DEFAULT_IMAGES = {
+      1: "https://i.ibb.co.com/9mhsM7JP/images-1.jpg",
+      13: "https://i.ibb.co.com/35jBr8pW/images-9.jpg"
+    };
+
+    const defaultProducts = [
+      { id: 1, name: "চিকেন বার্গার", price: 90, stock: 50, image: DEFAULT_IMAGES[1] },
+      { id: 2, name: "চিকেন চিজ বার্গার", price: 80, stock: 40, image: "" },
+      { id: 3, name: "ফ্রেঞ্চ ফ্রাই", price: 50, stock: 60, image: "" },
+      { id: 4, name: "পেটিজ", price: 30, stock: 100, image: "" },
+      { id: 5, name: "ড্যানিশ", price: 25, stock: 45, image: "" },
+      { id: 6, name: "মিষ্টি কালো জাম", price: 30, stock: 80, image: "" },
+      { id: 7, name: "মিষ্টি ল্যাংচা", price: 40, stock: 70, image: "" },
+      { id: 8, name: "মিষ্টি দুধ সর", price: 50, stock: 30, image: "" },
+      { id: 9, name: "জলপাই জুস", price: 40, stock: 50, image: "" },
+      { id: 10, name: "মাল্টা জুস", price: 50, stock: 50, image: "" },
+      { id: 11, name: "আমড়া জুস", price: 25, stock: 50, image: "" },
+      { id: 12, name: "তেতুল জুস", price: 40, stock: 45, image: "" },
+      { id: 13, name: "কোকাকোলা", price: 30, stock: 100, image: DEFAULT_IMAGES[13] },
+      { id: 14, name: "মোজো", price: 20, stock: 120, image: "" },
+      { id: 15, name: "মাম পানি", price: 20, stock: 150, image: "" },
+      { id: 16, name: "রং চা", price: 10, stock: 200, image: "" },
+      { id: 17, name: "দুধ চা স্পেশাল", price: 50, stock: 40, image: "" },
+      { id: 18, name: "পটাটো চিপস", price: 25, stock: 40, image: "" },
+      { id: 19, name: "কফি", price: 40, stock: 50, image: "" },
+      { id: 20, name: "দই চিড়া", price: 60, stock: 40, image: "" }
+    ];
+
+    function safeJsonParse(raw, fallback) {
+      try {
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function sanitizeImageUrl(url) {
+      const clean = typeof url === "string" ? url.trim() : "";
+      if (!clean || BLOCKED_IMAGE_URLS.has(clean)) return "";
+      return clean;
+    }
+
+    function normalizeName(name) {
+      if (name === "লোকা কোলা" || name === "লোকাকোলা") return "কোকাকোলা";
+      return name;
+    }
+
+    function normalizeProducts(list) {
+      const rawArray = Array.isArray(list)
+        ? list.filter(Boolean)
+        : list && typeof list === "object"
+          ? Object.values(list).filter(Boolean)
+          : [];
+
+      if (rawArray.length === 0) {
+        return defaultProducts.map((item) => ({
+          ...item,
+          name: normalizeName(item.name),
+          image: sanitizeImageUrl(item.image)
+        }));
+      }
+
+      return rawArray.map((item, idx) => {
+        const id = item.id ?? idx + 1;
+        const cleanUrl = sanitizeImageUrl(item.image);
+        return {
+          id,
+          name: normalizeName(item.name || `পণ্য ${id}`),
+          price: Number(item.price) || 0,
+          stock: Number(item.stock) || 0,
+          image: cleanUrl || sanitizeImageUrl(DEFAULT_IMAGES[id]) || ""
+        };
+      });
+    }
+
+    function getCurrentYearMonth(isoDateStr) {
+      const d = isoDateStr ? new Date(isoDateStr) : new Date();
+      const valid = Number.isNaN(d.getTime()) ? new Date() : d;
+      const year = String(valid.getFullYear());
+      const month = String(valid.getMonth() + 1).padStart(2, "0");
+      return { year, month, yearMonth: `${year}-${month}` };
+    }
+
+    function enrichOrderRecord(order) {
+      const createdAt = order.createdAt || new Date().toISOString();
+      const ym = getCurrentYearMonth(createdAt);
+      return {
+        ...order,
+        createdAt,
+        year: order.year || ym.year,
+        month: order.month || ym.month,
+        yearMonth: order.yearMonth || ym.yearMonth
+      };
+    }
+
+    let products = normalizeProducts(safeJsonParse(localStorage.getItem("pos_stock"), null));
+    let sales = (safeJsonParse(localStorage.getItem("pos_sales"), [])).map(enrichOrderRecord);
+    let archiveSales = (safeJsonParse(localStorage.getItem("pos_archive_sales"), [])).map(enrichOrderRecord);
+    let dueOrders = safeJsonParse(localStorage.getItem("pos_due_orders"), []);
+    let invoiceSeq = Number(localStorage.getItem("pos_invoice_seq") || "1001");
+    let cart = {};
+    let deliveryType = "cash";
+    let lastReceiptOrder = null;
+    let selectedArchiveYear = "ALL";
+    let selectedArchiveMonth = "ALL";
+
+    function setSyncBadge(text) {
+      const badge = document.getElementById("syncStatus");
+      if (badge) badge.textContent = text;
+    }
+
+    async function dbWrite(subPath, payload) {
+      if (!FIREBASE_DB_URL || window.location.protocol === "file:") return false;
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/${subPath}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        return res.ok;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function dbRead(subPath) {
+      if (!FIREBASE_DB_URL || window.location.protocol === "file:") return null;
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/${subPath}.json`);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (err) {
+        return null;
+      }
+    }
 
     function persistAdminPin(nextPin) {
       adminPin = String(nextPin).trim();
       localStorage.setItem("pos_admin_pin", adminPin);
-      set(ref(db, `${ROOT_PATH}/adminPin`), adminPin).catch(() => {});
+      dbWrite("adminPin", adminPin);
     }
 
     function openPinPrompt({ title, desc, placeholder = "****", validator }) {
@@ -1027,108 +1167,6 @@
       alert("নতুন পিন সফলভাবে সংরক্ষণ করা হয়েছে!");
     };
 
-    const BLOCKED_IMAGE_URLS = new Set([
-      "https://i.ibb.co.com/sdzSsgGQ/image.jpg"
-    ]);
-
-    const DEFAULT_IMAGES = {
-      1: "https://i.ibb.co.com/9mhsM7JP/images-1.jpg",
-      13: "https://i.ibb.co.com/35jBr8pW/images-9.jpg"
-    };
-
-    function sanitizeImageUrl(url) {
-      const clean = typeof url === "string" ? url.trim() : "";
-      if (!clean || BLOCKED_IMAGE_URLS.has(clean)) return "";
-      return clean;
-    }
-
-    const defaultProducts = [
-      { id: 1, name: "চিকেন বার্গার", price: 90, stock: 50, image: DEFAULT_IMAGES[1] },
-      { id: 2, name: "চিকেন চিজ বার্গার", price: 80, stock: 40, image: "" },
-      { id: 3, name: "ফ্রেঞ্চ ফ্রাই", price: 50, stock: 60, image: "" },
-      { id: 4, name: "পেটিজ", price: 30, stock: 100, image: "" },
-      { id: 5, name: "ড্যানিশ", price: 25, stock: 45, image: "" },
-      { id: 6, name: "মিষ্টি কালো জাম", price: 30, stock: 80, image: "" },
-      { id: 7, name: "মিষ্টি ল্যাংচা", price: 40, stock: 70, image: "" },
-      { id: 8, name: "মিষ্টি দুধ সর", price: 50, stock: 30, image: "" },
-      { id: 9, name: "জলপাই জুস", price: 40, stock: 50, image: "" },
-      { id: 10, name: "মাল্টা জুস", price: 50, stock: 50, image: "" },
-      { id: 11, name: "আমড়া জুস", price: 25, stock: 50, image: "" },
-      { id: 12, name: "তেতুল জুস", price: 40, stock: 45, image: "" },
-      { id: 13, name: "কোকাকোলা", price: 30, stock: 100, image: DEFAULT_IMAGES[13] },
-      { id: 14, name: "মোজো", price: 20, stock: 120, image: "" },
-      { id: 15, name: "মাম পানি", price: 20, stock: 150, image: "" },
-      { id: 16, name: "রং চা", price: 10, stock: 200, image: "" },
-      { id: 17, name: "দুধ চা স্পেশাল", price: 50, stock: 40, image: "" },
-      { id: 18, name: "পটাটো চিপস", price: 25, stock: 40, image: "" },
-      { id: 19, name: "কফি", price: 40, stock: 50, image: "" },
-      { id: 20, name: "দই চিড়া", price: 60, stock: 40, image: "" }
-    ];
-
-    function normalizeName(name) {
-      if (name === "লোকা কোলা" || name === "লোকাকোলা") return "কোকাকোলা";
-      return name;
-    }
-
-    function normalizeProducts(list) {
-      const rawArray = Array.isArray(list)
-        ? list.filter(Boolean)
-        : list && typeof list === "object"
-          ? Object.values(list).filter(Boolean)
-          : [];
-
-      if (rawArray.length === 0) {
-        return defaultProducts.map((item) => ({
-          ...item,
-          name: normalizeName(item.name),
-          image: sanitizeImageUrl(item.image)
-        }));
-      }
-
-      return rawArray.map((item, idx) => {
-        const id = item.id ?? idx + 1;
-        const cleanUrl = sanitizeImageUrl(item.image);
-        return {
-          id,
-          name: normalizeName(item.name || `পণ্য ${id}`),
-          price: Number(item.price) || 0,
-          stock: Number(item.stock) || 0,
-          image: cleanUrl || sanitizeImageUrl(DEFAULT_IMAGES[id]) || ""
-        };
-      });
-    }
-
-    function getCurrentYearMonth(isoDateStr) {
-      const d = isoDateStr ? new Date(isoDateStr) : new Date();
-      const valid = Number.isNaN(d.getTime()) ? new Date() : d;
-      const year = String(valid.getFullYear());
-      const month = String(valid.getMonth() + 1).padStart(2, "0");
-      return { year, month, yearMonth: `${year}-${month}` };
-    }
-
-    function enrichOrderRecord(order) {
-      const createdAt = order.createdAt || new Date().toISOString();
-      const ym = getCurrentYearMonth(createdAt);
-      return {
-        ...order,
-        createdAt,
-        year: order.year || ym.year,
-        month: order.month || ym.month,
-        yearMonth: order.yearMonth || ym.yearMonth
-      };
-    }
-
-    let products = normalizeProducts(JSON.parse(localStorage.getItem("pos_stock") || "null"));
-    let sales = (JSON.parse(localStorage.getItem("pos_sales") || "[]")).map(enrichOrderRecord);
-    let archiveSales = (JSON.parse(localStorage.getItem("pos_archive_sales") || "[]")).map(enrichOrderRecord);
-    let dueOrders = JSON.parse(localStorage.getItem("pos_due_orders") || "[]");
-    let invoiceSeq = Number(localStorage.getItem("pos_invoice_seq") || "1001");
-    let cart = {};
-    let deliveryType = "cash";
-    let lastReceiptOrder = null;
-    let selectedArchiveYear = "ALL";
-    let selectedArchiveMonth = "ALL";
-
     function syncOrderIntoArchive(orderRecord) {
       const normalized = enrichOrderRecord(orderRecord);
       const idx = archiveSales.findIndex((a) => String(a.invoice) === String(normalized.invoice));
@@ -1138,109 +1176,78 @@
         archiveSales.push(normalized);
       }
       localStorage.setItem("pos_archive_sales", JSON.stringify(archiveSales));
-      set(ref(db, `${ROOT_PATH}/archiveSales`), archiveSales).catch(() => {});
+      dbWrite("archiveSales", archiveSales);
     }
 
     function persistProducts() {
-      products = normalizeProducts(products);
       localStorage.setItem("pos_stock", JSON.stringify(products));
-      set(ref(db, `${ROOT_PATH}/products`), products)
-        .then(() => {
-          const badge = document.getElementById("syncStatus");
-          if (badge) badge.textContent = "🔥 Firebase Live";
-        })
-        .catch(() => {
-          const badge = document.getElementById("syncStatus");
-          if (badge) badge.textContent = "⚠️ অফলাইন মোড";
-        });
+      dbWrite("products", products).then((ok) => {
+        if (ok) setSyncBadge("🔥 Firebase Live");
+      });
     }
 
     function persistSales() {
       sales = sales.map(enrichOrderRecord);
       localStorage.setItem("pos_sales", JSON.stringify(sales));
-      set(ref(db, `${ROOT_PATH}/orders`), sales).catch(() => {});
+      dbWrite("orders", sales);
       sales.forEach(syncOrderIntoArchive);
     }
 
     function persistDueOrders(nextDue = dueOrders) {
       dueOrders = nextDue;
       localStorage.setItem("pos_due_orders", JSON.stringify(dueOrders));
-      set(ref(db, `${ROOT_PATH}/dueOrders`), dueOrders).catch(() => {});
+      dbWrite("dueOrders", dueOrders);
     }
 
     function persistInvoiceSeq(nextSeq = invoiceSeq) {
       invoiceSeq = nextSeq;
       localStorage.setItem("pos_invoice_seq", String(invoiceSeq));
-      set(ref(db, `${ROOT_PATH}/invoiceSeq`), invoiceSeq).catch(() => {});
+      dbWrite("invoiceSeq", invoiceSeq);
     }
 
-    onValue(ref(db, `${ROOT_PATH}/adminPin`), (snapshot) => {
-      const val = snapshot.val();
-      if (typeof val === "string" && val.trim().length >= 4) {
-        adminPin = val.trim();
+    async function hydrateFromFirebase() {
+      const remoteProducts = await dbRead("products");
+      if (remoteProducts) {
+        const normalized = normalizeProducts(remoteProducts);
+        if (normalized.length > 0) {
+          products = normalized;
+          localStorage.setItem("pos_stock", JSON.stringify(products));
+          renderProducts();
+        }
+        setSyncBadge("🔥 Firebase Live");
+      }
+
+      const remotePin = await dbRead("adminPin");
+      if (typeof remotePin === "string" && remotePin.trim().length >= 4) {
+        adminPin = remotePin.trim();
         localStorage.setItem("pos_admin_pin", adminPin);
       }
-    });
 
-    onValue(
-      ref(db, `${ROOT_PATH}/products`),
-      (snapshot) => {
-        const val = snapshot.val();
-        const badge = document.getElementById("syncStatus");
-        if (badge) badge.textContent = "🔥 Firebase Live";
-        if (val) {
-          const normalized = normalizeProducts(val);
-          if (normalized.length > 0) {
-            products = normalized;
-            localStorage.setItem("pos_stock", JSON.stringify(products));
-            renderProducts();
-          }
-        } else {
-          persistProducts();
-          persistInvoiceSeq(invoiceSeq);
-        }
-      },
-      () => {
-        const badge = document.getElementById("syncStatus");
-        if (badge) badge.textContent = "⚠️ অফলাইন মোড";
-      }
-    );
-
-    onValue(ref(db, `${ROOT_PATH}/orders`), (snapshot) => {
-      const val = snapshot.val();
-      if (Array.isArray(val)) {
-        sales = val.map(enrichOrderRecord);
+      const remoteOrders = await dbRead("orders");
+      if (Array.isArray(remoteOrders)) {
+        sales = remoteOrders.map(enrichOrderRecord);
         localStorage.setItem("pos_sales", JSON.stringify(sales));
       }
-    });
 
-    onValue(ref(db, `${ROOT_PATH}/archiveSales`), (snapshot) => {
-      const val = snapshot.val();
-      if (Array.isArray(val)) {
-        archiveSales = val.map(enrichOrderRecord);
+      const remoteArchive = await dbRead("archiveSales");
+      if (Array.isArray(remoteArchive)) {
+        archiveSales = remoteArchive.map(enrichOrderRecord);
         localStorage.setItem("pos_archive_sales", JSON.stringify(archiveSales));
-        if (document.getElementById("reportModal")?.classList.contains("open")) {
-          renderArchiveSummaryBlock();
-        }
       }
-    });
 
-    onValue(ref(db, `${ROOT_PATH}/dueOrders`), (snapshot) => {
-      const val = snapshot.val();
-      if (Array.isArray(val)) {
-        dueOrders = val;
+      const remoteDue = await dbRead("dueOrders");
+      if (Array.isArray(remoteDue)) {
+        dueOrders = remoteDue;
         localStorage.setItem("pos_due_orders", JSON.stringify(dueOrders));
         updateDueBadge();
       }
-    });
 
-    onValue(ref(db, `${ROOT_PATH}/invoiceSeq`), (snapshot) => {
-      const val = snapshot.val();
-      if (typeof val === "number" && val >= 1001) {
-        invoiceSeq = val;
+      const remoteSeq = await dbRead("invoiceSeq");
+      if (typeof remoteSeq === "number" && remoteSeq >= 1001) {
+        invoiceSeq = remoteSeq;
         localStorage.setItem("pos_invoice_seq", String(invoiceSeq));
       }
-    });
+    }
 
     window.setDeliveryType = function(type) {
       deliveryType = type === "due" ? "due" : "cash";
@@ -1265,6 +1272,7 @@
 
     window.renderProducts = function() {
       const grid = document.getElementById("productGrid");
+      if (!grid) return;
       grid.innerHTML = "";
       products.forEach((p) => {
         const card = document.createElement("div");
@@ -1345,7 +1353,8 @@
     }
 
     function updateDueBadge() {
-      document.getElementById("dueCount").textContent = dueOrders.length;
+      const el = document.getElementById("dueCount");
+      if (el) el.textContent = dueOrders.length;
     }
 
     window.openAddProductModal = async function() {
@@ -1382,9 +1391,35 @@
       closeModal("addProductModal");
     };
 
-    window.openStockModal = async function() {
-      if (!(await verifyPin("স্টক ম্যানেজমেন্টে প্রবেশ"))) return;
+    window.deleteProduct = async function(id, sourceModal) {
+      const target = products.find((p) => Number(p.id) === Number(id));
+      if (!target) return;
+
+      if (!(await verifyPin(`"${target.name}" পণ্য ডিলিট`))) return;
+
+      if (!confirm(`আপনি কি "${target.name}" পণ্যটি তালিকা থেকে স্থায়ীভাবে মুছে ফেলতে চান?`)) {
+        return;
+      }
+
+      products = products.filter((p) => Number(p.id) !== Number(id));
+      delete cart[id];
+      persistProducts();
+      renderProducts();
+
+      if (sourceModal === "stockModal") {
+        renderStockModalList();
+      } else if (sourceModal === "priceModal") {
+        renderPriceModalList();
+      }
+    };
+
+    function renderStockModalList() {
       const container = document.getElementById("stockModalList");
+      if (!container) return;
+      if (products.length === 0) {
+        container.innerHTML = `<p class="label-muted">কোনো পণ্য নেই। '➕ নতুন পণ্য' থেকে পণ্য যোগ করুন।</p>`;
+        return;
+      }
       container.innerHTML = "";
       products.forEach((p) => {
         const div = document.createElement("div");
@@ -1392,10 +1427,11 @@
         div.innerHTML = `
           <div class="manage-row">
             <span class="manage-name">${p.name}</span>
-            <div>
+            <div class="manage-controls">
               <span class="label-muted">স্টক:</span>
               <input type="number" class="input-inline" id="stock-input-${p.id}" value="${p.stock}" min="0" />
               <span class="label-muted">পিস</span>
+              <button type="button" class="btn btn-danger" style="padding:5px 8px; font-size:0.75rem;" onclick="deleteProduct(${p.id}, 'stockModal')">🗑️ মুছুন</button>
             </div>
           </div>
           <label class="label-muted">ছবির URL:</label>
@@ -1403,6 +1439,11 @@
         `;
         container.appendChild(div);
       });
+    }
+
+    window.openStockModal = async function() {
+      if (!(await verifyPin("স্টক ম্যানেজমেন্টে প্রবেশ"))) return;
+      renderStockModalList();
       document.getElementById("stockModal").classList.add("open");
     };
 
@@ -1421,9 +1462,13 @@
       closeModal("stockModal");
     };
 
-    window.openPriceModal = async function() {
-      if (!(await verifyPin("মূল্য নির্ধারণে প্রবেশ"))) return;
+    function renderPriceModalList() {
       const container = document.getElementById("priceModalList");
+      if (!container) return;
+      if (products.length === 0) {
+        container.innerHTML = `<p class="label-muted">কোনো পণ্য নেই। '➕ নতুন পণ্য' থেকে পণ্য যোগ করুন।</p>`;
+        return;
+      }
       container.innerHTML = "";
       products.forEach((p) => {
         const div = document.createElement("div");
@@ -1431,14 +1476,20 @@
         div.innerHTML = `
           <div class="manage-row" style="margin-bottom:0;">
             <span class="manage-name">${p.name}</span>
-            <div>
+            <div class="manage-controls">
               <span class="label-muted">মূল্য: ৳</span>
               <input type="number" class="input-inline" id="price-input-${p.id}" value="${p.price}" min="0" />
+              <button type="button" class="btn btn-danger" style="padding:5px 8px; font-size:0.75rem;" onclick="deleteProduct(${p.id}, 'priceModal')">🗑️ মুছুন</button>
             </div>
           </div>
         `;
         container.appendChild(div);
       });
+    }
+
+    window.openPriceModal = async function() {
+      if (!(await verifyPin("মূল্য নির্ধারণে প্রবেশ"))) return;
+      renderPriceModalList();
       document.getElementById("priceModal").classList.add("open");
     };
 
@@ -1618,7 +1669,7 @@
               <strong>${d.customer}</strong> <span class="label-muted">(#${d.invoice})</span><br/>
               <span class="label-muted">বাকি: ৳ ${d.due}</span>
             </div>
-            <button class="btn btn-success" onclick="settleDue(${idx})">পরিশোধ</button>
+            <button type="button" class="btn btn-success" onclick="settleDue(${idx})">পরিশোধ</button>
           </div>`
           )
           .join("");
@@ -1688,7 +1739,7 @@
       selectedArchiveYear = "ALL";
       selectedArchiveMonth = "ALL";
       localStorage.removeItem("pos_archive_sales");
-      set(ref(db, `${ROOT_PATH}/archiveSales`), []).catch(() => {});
+      dbWrite("archiveSales", []);
       renderArchiveSummaryBlock();
     };
 
@@ -1819,7 +1870,7 @@
 
         persistProducts();
         localStorage.setItem("pos_sales", JSON.stringify([]));
-        set(ref(db, `${ROOT_PATH}/orders`), []).catch(() => {});
+        dbWrite("orders", []);
         persistDueOrders([]);
         persistInvoiceSeq(1001);
         renderProducts();
@@ -1832,6 +1883,7 @@
     };
 
     renderProducts();
+    hydrateFromFirebase();
   </script>
 </body>
 </html>
