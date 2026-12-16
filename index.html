@@ -1033,7 +1033,7 @@
       }
     }
   </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
   <header>
     <div class="header-top">
@@ -1949,6 +1949,9 @@
         anySuccess = true;
         kitchenOrders = remoteKitchen.filter(Boolean);
         localStorage.setItem("pos_kitchen_orders", JSON.stringify(kitchenOrders));
+      } else if (anySuccess && remoteKitchen === null) {
+        kitchenOrders = [];
+        localStorage.setItem("pos_kitchen_orders", "[]");
       }
 
       if (anySuccess) setSyncBadge("🔥 Firebase Live");
@@ -2425,10 +2428,21 @@
           persistDueOrders();
         }
 
-        // Push to Firebase kitchenOrders safely
-        const remoteKitchen = await dbRead("kitchenOrders");
-        const baseKitchen = remoteKitchen !== null ? mergeKitchenOrders(kitchenOrders, remoteKitchen) : kitchenOrders;
-        kitchenOrders = [...baseKitchen.filter((k) => k.invoice !== kitchenTicket.invoice), kitchenTicket].sort((a, b) => a.invoice - b.invoice);
+        // Push to Firebase kitchenOrders safely without resurrecting cleared orders
+        let remoteOk = false;
+        let remoteArr = [];
+        try {
+          const kRes = await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/kitchenOrders.json`, { cache: "no-store" });
+          if (kRes.ok) {
+            remoteOk = true;
+            const kData = await kRes.json();
+            remoteArr = Array.isArray(kData) ? kData.filter(Boolean) : [];
+          }
+        } catch (e) {}
+
+        const baseKitchen = remoteOk ? remoteArr : kitchenOrders;
+        kitchenOrders = [...baseKitchen.filter((k) => Number(k.invoice) !== Number(kitchenTicket.invoice)), kitchenTicket]
+          .sort((a, b) => Number(a.invoice) - Number(b.invoice));
         localStorage.setItem("pos_kitchen_orders", JSON.stringify(kitchenOrders));
         dbWrite("kitchenOrders", kitchenOrders).then((ok) => {
           if (ok) setSyncBadge("🔥 Firebase Live");
@@ -2620,6 +2634,9 @@
       localStorage.removeItem("pos_due_orders");
       localStorage.removeItem("pos_stock");
       localStorage.removeItem("pos_invoice_seq");
+      localStorage.removeItem("pos_kitchen_orders");
+      kitchenOrders = [];
+      dbWrite("kitchenOrders", []);
       sales = [];
       dueOrders = [];
       cart = {};
