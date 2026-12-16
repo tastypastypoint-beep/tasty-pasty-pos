@@ -24,7 +24,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Prepare web files
+      - name: Prepare web files & print bridge
         run: |
           mkdir -p www
           for f in *; do
@@ -34,12 +34,136 @@ jobs:
             esac
           done
 
+          node -e '
+          const fs = require("fs");
+          let html = fs.readFileSync("www/index.html", "utf8");
+          const bridgeScript = `<script>
+          (function() {
+            var origPrint = window.print ? window.print.bind(window) : function(){};
+            window.print = function() {
+              if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.print === "function") {
+                window.AndroidPrintBridge.print();
+              } else {
+                origPrint();
+              }
+            };
+            var origOpen = window.open ? window.open.bind(window) : null;
+            window.open = function(url, name, specs) {
+              if (window.AndroidPrintBridge && (!url || url === "" || url === "about:blank")) {
+                var buffer = "";
+                var winObj = {
+                  document: {
+                    open: function() { buffer = ""; },
+                    write: function(s) { buffer += (s || ""); },
+                    writeln: function(s) { buffer += (s || "") + "\\n"; },
+                    close: function() {
+                      if (typeof winObj.onload === "function") {
+                        setTimeout(function() { winObj.onload(); }, 50);
+                      }
+                    }
+                  },
+                  focus: function() {},
+                  close: function() {},
+                  print: function() {
+                    if (buffer && typeof window.AndroidPrintBridge.printHtml === "function") {
+                      window.AndroidPrintBridge.printHtml(buffer);
+                    } else {
+                      window.AndroidPrintBridge.print();
+                    }
+                  }
+                };
+                return winObj;
+              }
+              return origOpen ? origOpen(url, name, specs) : null;
+            };
+          })();
+          </script>`;
+          if (html.includes("</head>")) {
+            html = html.replace("</head>", bridgeScript + "\n</head>");
+          } else {
+            html = bridgeScript + "\n" + html;
+          }
+          fs.writeFileSync("www/index.html", html, "utf8");
+          '
+
       - name: Setup Capacitor and build Android project
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Tasty Pasty POS" "com.tastypasty.pos" --web-dir www
           npx cap add android
+
+      - name: Add Android Native Print Support
+        run: |
+          cat << 'EOF' > android/app/src/main/java/com/tastypasty/pos/MainActivity.java
+          package com.tastypasty.pos;
+
+          import android.content.Context;
+          import android.print.PrintAttributes;
+          import android.print.PrintDocumentAdapter;
+          import android.print.PrintManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private WebView printWebViewRef;
+
+              @Override
+              protected void load() {
+                  super.load();
+                  if (getBridge() != null && getBridge().getWebView() != null) {
+                      WebView webView = getBridge().getWebView();
+                      webView.addJavascriptInterface(new AndroidPrintBridge(this, webView), "AndroidPrintBridge");
+                  }
+              }
+
+              private class AndroidPrintBridge {
+                  private final Context context;
+                  private final WebView mainWebView;
+
+                  AndroidPrintBridge(Context context, WebView mainWebView) {
+                      this.context = context;
+                      this.mainWebView = mainWebView;
+                  }
+
+                  @JavascriptInterface
+                  public void print() {
+                      mainWebView.post(() -> {
+                          PrintManager printManager = (PrintManager) context.getSystemService(Context.PRINT_SERVICE);
+                          if (printManager != null) {
+                              String jobName = "Tasty Pasty POS Memo";
+                              PrintDocumentAdapter adapter = mainWebView.createPrintDocumentAdapter(jobName);
+                              printManager.print(jobName, adapter, new PrintAttributes.Builder().build());
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void printHtml(String html) {
+                      mainWebView.post(() -> {
+                          WebView printView = new WebView(context);
+                          printView.getSettings().setJavaScriptEnabled(true);
+                          printView.setWebViewClient(new WebViewClient() {
+                              @Override
+                              public void onPageFinished(WebView view, String url) {
+                                  PrintManager printManager = (PrintManager) context.getSystemService(Context.PRINT_SERVICE);
+                                  if (printManager != null) {
+                                      String jobName = "Tasty Pasty POS Memo";
+                                      PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(jobName);
+                                      printManager.print(jobName, adapter, new PrintAttributes.Builder().build());
+                                  }
+                              }
+                          });
+                          printWebViewRef = printView;
+                          printView.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
+                      });
+                  }
+              }
+          }
+          EOF
 
       - name: Build Debug APK
         run: |
