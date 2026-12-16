@@ -29,7 +29,7 @@ jobs:
           mkdir -p www
           for f in *; do
             case "$f" in
-              www|android|node_modules|package.json|package-lock.json|capacitor.config.json|capacitor.config.ts) ;;
+              www|android|assets|node_modules|package.json|package-lock.json|capacitor.config.json|capacitor.config.ts) ;;
               *) cp -r "$f" www/ ;;
             esac
           done
@@ -38,7 +38,7 @@ jobs:
           const fs = require("fs");
           let html = fs.readFileSync("www/index.html", "utf8");
 
-          const logoFiles = ["logo.png", "logo.jpg", "logo.jpeg", "logo.webp"];
+          const logoFiles = ["logo.png", "logo.jpg", "logo.jpeg", "logo.webp", "icon.png", "icon.jpg"];
           const foundLogo = logoFiles.find((f) => fs.existsSync("www/" + f)) || "";
 
           const printBridge = `<script>
@@ -190,9 +190,61 @@ jobs:
       - name: Setup Capacitor and build Android project
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets sharp
           npx cap init "Tasty Pasty POS" "com.tastypasty.pos" --web-dir www
           npx cap add android
+
+      - name: Generate App Launcher Icon
+        run: |
+          node -e '
+          const fs = require("fs");
+          const sharp = require("sharp");
+          const candidates = ["logo.png", "logo.jpg", "logo.jpeg", "logo.webp", "icon.png", "icon.jpg"];
+          const srcFile = candidates.find((f) => fs.existsSync(f));
+          if (!srcFile) {
+            console.log("No logo file found; keeping default launcher icon.");
+            process.exit(0);
+          }
+          (async () => {
+            fs.mkdirSync("assets", { recursive: true });
+            const bg = { r: 11, g: 15, b: 26, alpha: 1 };
+
+            const iconBuf = await sharp(srcFile)
+              .resize(740, 740, { fit: "contain", background: bg })
+              .png()
+              .toBuffer();
+
+            await sharp({
+              create: { width: 1024, height: 1024, channels: 4, background: bg }
+            })
+              .composite([{ input: iconBuf, gravity: "center" }])
+              .png()
+              .toFile("assets/icon-only.png");
+
+            const fgBuf = await sharp(srcFile)
+              .resize(650, 650, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+              .png()
+              .toBuffer();
+
+            await sharp({
+              create: { width: 1024, height: 1024, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } }
+            })
+              .composite([{ input: fgBuf, gravity: "center" }])
+              .png()
+              .toFile("assets/icon-foreground.png");
+
+            await sharp({
+              create: { width: 1024, height: 1024, channels: 4, background: bg }
+            })
+              .png()
+              .toFile("assets/icon-background.png");
+
+            console.log("Generated Capacitor icon assets from:", srcFile);
+          })().catch((err) => { console.error(err); process.exit(1); });
+          '
+          if [ -d "assets" ]; then
+            npx capacitor-assets generate --android
+          fi
 
       - name: Configure Native Splash Background & Print Bridge
         run: |
