@@ -2652,12 +2652,26 @@
 
     window.printCurrentReceipt = function () {
       if (!lastReceiptOrder) return;
-      document.getElementById("printOnlyArea").innerHTML = buildReceiptHtml(lastReceiptOrder);
+      const html = buildReceiptHtml(lastReceiptOrder);
+      document.getElementById("printOnlyArea").innerHTML = html;
       if (window.AndroidBridge && typeof window.AndroidBridge.printPage === "function") {
         window.AndroidBridge.printPage();
         return;
       }
-      window.print();
+      const isAndroidWv = !!(window.Capacitor || /;\s*wv\)/i.test(navigator.userAgent));
+      try {
+        window.print();
+      } catch {}
+      if (isAndroidWv) {
+        const order = lastReceiptOrder;
+        const lines = (order.items || []).map((it) => `${it.name} (${it.qty} x ৳${it.price}) = ৳${it.subtotal}`).join("\n");
+        const shareText = `Tasty & Pasty Point\nমেমো নং: #${order.invoice}\nতারিখ: ${order.date}\nকাস্টমার: ${order.customer}\n${lines}\nমোট বিল: ৳${order.total}\nজমা: ৳${order.paid}\nবাকি: ৳${order.due}`;
+        if (navigator.share) {
+          navigator.share({ title: `ক্যাশ মেমো #${order.invoice}`, text: shareText }).catch(() => {});
+        } else {
+          showToast("প্রিন্ট ডায়ালগ আনতে নতুন POS APK (deploy-pages.yml) ইনস্টল করুন।", "info");
+        }
+      }
     };
 
     window.confirmOrder = async function (isDue) {
