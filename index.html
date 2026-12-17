@@ -813,6 +813,209 @@
       color: #92400e;
     }
 
+    .due-summary-banner {
+      background: linear-gradient(135deg, #831843 0%, #be185d 52%, #b45309 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 18px rgba(131, 24, 67, 0.22);
+    }
+
+    .due-summary-label {
+      font-size: 0.78rem;
+      opacity: 0.9;
+      font-weight: 600;
+    }
+
+    .due-summary-amount {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .due-entry-toggle-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .due-entry-form {
+      background: linear-gradient(180deg, #fffbeb 0%, #fff 100%);
+      border: 1.5px dashed #f59e0b;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .due-entry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .due-entry-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .due-card {
+      position: relative;
+      border-radius: 16px;
+      border: 1.5px solid #fcd34d;
+      background: linear-gradient(155deg, #fffdf7 0%, #fff7ed 58%, #fdf2f8 100%);
+      padding: 12px 12px 12px 16px;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 14px rgba(180, 83, 9, 0.1);
+      overflow: hidden;
+    }
+
+    .due-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 5px;
+      background: linear-gradient(180deg, #d81b60, #d97706);
+    }
+
+    .due-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .due-card-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .due-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #d81b60, #d97706);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 8px rgba(216, 27, 96, 0.25);
+    }
+
+    .due-customer-name {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #1f2937;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .due-card-meta {
+      font-size: 0.74rem;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .due-invoice-pill {
+      background: #fff;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .due-card-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #fde68a;
+      border-radius: 11px;
+      padding: 8px;
+    }
+
+    .due-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .due-metric-label {
+      font-size: 0.7rem;
+      color: #6b7280;
+      font-weight: 600;
+    }
+
+    .due-metric-val {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    .due-metric-val.paid {
+      color: #059669;
+    }
+
+    .due-metric-val.rem {
+      color: #dc2626;
+    }
+
+    .due-pay-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .due-pay-input {
+      flex: 1;
+      min-width: 85px;
+      padding: 7px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: #fff;
+      color: #1f2937;
+    }
+
+    .due-pay-input:focus {
+      outline: none;
+      border-color: #059669;
+    }
+
+    .due-empty-card {
+      text-align: center;
+      padding: 24px 16px;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 14px;
+      background: #f8fafc;
+      color: #475569;
+    }
+
     .archive-box {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
@@ -2039,10 +2242,11 @@
         } else {
           dueOrders = toArraySafe(dueRes.data)
             .map(enrichOrderRecord)
-            .filter((o) => !o.dueSettled && (Number(o.due) || 0) > 0 && isAfterReset(o, sessionResetAt));
+            .filter((o) => !o.dueSettled && (Number(o.due) || 0) > 0 && isAfterReset(o, archiveResetAt));
         }
-        localStorage.setItem("pos_due_orders", JSON.stringify(dueOrders));
-        updateDueBadge();
+        syncDueOrdersFromArchive(false);
+      } else if (archiveRes.ok) {
+        syncDueOrdersFromArchive(false);
       }
 
       if (seqRes.ok && typeof seqRes.data === "number" && seqRes.data >= 1001) {
@@ -2068,6 +2272,9 @@
 
       if (document.getElementById("reportModal")?.classList.contains("open")) {
         renderReportModalBody();
+      }
+      if (document.getElementById("dueModal")?.classList.contains("open")) {
+        renderDueModalBody();
       }
     }
 
@@ -2610,62 +2817,287 @@
       }
     };
 
-    window.openDueModal = function () {
-      const body = document.getElementById("dueModalBody");
-      if (dueOrders.length === 0) {
-        body.innerHTML = `<p class="label-muted">কোনো বাকির হিসাব নেই।</p>`;
-      } else {
-        body.innerHTML = dueOrders
-          .map(
-            (d, idx) => `
-          <div class="list-row">
-            <div>
-              <strong>${escapeHtml(d.customer)}</strong> <span class="label-muted">(#${d.invoice})</span><br/>
-              <span class="label-muted">বাকি: ৳ ${d.due}</span>
-            </div>
-            <button type="button" class="btn btn-success" onclick="settleDue(${idx})">পরিশোধ</button>
-          </div>`
-          )
-          .join("");
+    let showManualDueForm = false;
+
+    function syncDueOrdersFromArchive(shouldWriteRemote = true) {
+      const merged = new Map();
+      toArraySafe(dueOrders)
+        .map(enrichOrderRecord)
+        .filter((o) => !o.dueSettled && (Number(o.due) || 0) > 0 && isAfterReset(o, archiveResetAt))
+        .forEach((o) => merged.set(getOrderKey(o), o));
+
+      toArraySafe(archiveSales)
+        .map(enrichOrderRecord)
+        .filter((o) => !o.dueSettled && (Number(o.due) || 0) > 0 && isAfterReset(o, archiveResetAt))
+        .forEach((arch) => {
+          const k = getOrderKey(arch);
+          if (!merged.has(k)) {
+            merged.set(k, arch);
+          } else {
+            const cur = merged.get(k);
+            const curPaid = Number(cur.paid) || 0;
+            const archPaid = Number(arch.paid) || 0;
+            merged.set(k, archPaid > curPaid ? arch : cur);
+          }
+        });
+
+      const nextList = Array.from(merged.values()).sort((a, b) => {
+        const ta = Date.parse(a.createdAt) || 0;
+        const tb = Date.parse(b.createdAt) || 0;
+        return tb - ta;
+      });
+
+      const changed = JSON.stringify(nextList) !== JSON.stringify(dueOrders);
+      dueOrders = nextList;
+      localStorage.setItem("pos_due_orders", JSON.stringify(dueOrders));
+      if (changed && shouldWriteRemote) {
+        dbWrite("dueOrders", dueOrders);
       }
-      document.getElementById("dueModal").classList.add("open");
+      updateDueBadge();
+    }
+
+    window.toggleManualDueForm = function () {
+      showManualDueForm = !showManualDueForm;
+      renderDueModalBody();
+      if (showManualDueForm) {
+        setTimeout(() => document.getElementById("manualDueCustomerInput")?.focus(), 40);
+      }
     };
 
-    window.settleDue = function (index) {
+    window.addManualDueEntry = async function () {
+      const nameEl = document.getElementById("manualDueCustomerInput");
+      const noteEl = document.getElementById("manualDueNoteInput");
+      const amtEl = document.getElementById("manualDueAmountInput");
+      const customer = (nameEl?.value || "").trim();
+      const note = (noteEl?.value || "").trim();
+      const amount = Math.round(Number(amtEl?.value || 0));
+
+      if (!customer) {
+        showToast("কাস্টমারের নাম লিখুন।", "error");
+        nameEl?.focus();
+        return;
+      }
+      if (!Number.isFinite(amount) || amount <= 0) {
+        showToast("সঠিক বাকির পরিমাণ লিখুন।", "error");
+        amtEl?.focus();
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const ym = getCurrentYearMonth(nowIso);
+      const displayDate = new Date().toLocaleString("bn-BD");
+      const manualInv = Math.max(1001, Number(invoiceSeq) || 1001);
+      persistInvoiceSeq(manualInv + 1);
+
+      const entry = enrichOrderRecord({
+        invoice: manualInv,
+        orderKey: nowIso + "#" + manualInv,
+        date: displayDate,
+        createdAt: nowIso,
+        year: ym.year,
+        month: ym.month,
+        yearMonth: ym.yearMonth,
+        customer,
+        note,
+        isManualDue: true,
+        deliveryType: "Due Delivery",
+        subtotal: amount,
+        discount: 0,
+        total: amount,
+        paid: 0,
+        due: amount,
+        dueSettled: false,
+        items: []
+      });
+
+      dueOrders.unshift(entry);
+      archiveSales.push(entry);
+      localStorage.setItem("pos_archive_sales", JSON.stringify(archiveSales));
+      dbWrite("archiveSales", archiveSales);
+      persistDueOrders(dueOrders);
+      updateDueBadge();
+      showManualDueForm = false;
+      renderDueModalBody();
+      showToast(`${customer}-এর ৳ ${amount} বাকি খাতায় যোগ হয়েছে!`, "success");
+    };
+
+    function renderDueModalBody() {
+      const body = document.getElementById("dueModalBody");
+      if (!body) return;
+      syncDueOrdersFromArchive(false);
+
+      const totalOutstanding = dueOrders.reduce((sum, d) => sum + (Number(d.due) || 0), 0);
+      const formHtml = showManualDueForm
+        ? `
+          <div class="due-entry-form">
+            <div style="font-weight:700; font-size:0.9rem; color:#92400e;">✍️ নতুন বাকি এন্ট্রি যোগ করুন</div>
+            <div class="due-entry-grid">
+              <div class="full">
+                <input type="text" id="manualDueCustomerInput" class="input-inline" style="width:100%; text-align:left; padding:8px 10px;" placeholder="কাস্টমারের নাম লিখুন" />
+              </div>
+              <div>
+                <input type="number" id="manualDueAmountInput" class="input-inline" style="width:100%; text-align:left; padding:8px 10px;" placeholder="বাকির টাকা (৳)" min="1" />
+              </div>
+              <div>
+                <input type="text" id="manualDueNoteInput" class="input-inline" style="width:100%; text-align:left; padding:8px 10px;" placeholder="মোবাইল / নোট (ঐচ্ছিক)" />
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <button type="button" class="btn btn-success" style="flex:1;" onclick="addManualDueEntry()">➕ বাকি যোগ করুন</button>
+              <button type="button" class="btn btn-outline" onclick="toggleManualDueForm()">বাতিল</button>
+            </div>
+          </div>`
+        : "";
+
+      const listHtml =
+        dueOrders.length === 0
+          ? `
+            <div class="due-empty-card">
+              <div style="font-size:1.7rem; margin-bottom:4px;">📒</div>
+              <div style="font-weight:700; color:#1f2937;">কোনো বকেয়া হিসাব নেই</div>
+              <div class="label-muted" style="margin-top:4px;">সব বাকি পরিশোধ হয়ে গেছে। চাইলে উপরের <strong>+ নতুন বাকি</strong> বাটনে নতুন এন্ট্রি দিতে পারেন।</div>
+            </div>`
+          : dueOrders
+              .map((d, idx) => {
+                const avatarChar = String(d.customer || "ক").trim().charAt(0).toUpperCase() || "ক";
+                const total = Math.max(0, Number(d.total) || Number(d.due) || 0);
+                const paid = Math.max(0, Number(d.paid) || 0);
+                const due = Math.max(0, Number(d.due) || 0);
+                const tagText = d.isManualDue ? `এন্ট্রি #${d.invoice}` : `মেমো #${d.invoice}`;
+                const noteText = d.note ? ` • ${escapeHtml(d.note)}` : "";
+                return `
+                  <article class="due-card">
+                    <div class="due-card-top">
+                      <div class="due-card-identity">
+                        <div class="due-avatar">${escapeHtml(avatarChar)}</div>
+                        <div>
+                          <div class="due-customer-name">${escapeHtml(d.customer || "নগদ কাস্টমার")}</div>
+                          <div class="due-card-meta">${escapeHtml(d.date || "")}${noteText}</div>
+                        </div>
+                      </div>
+                      <span class="due-invoice-pill">${tagText}</span>
+                    </div>
+                    <div class="due-card-metrics">
+                      <div class="due-metric">
+                        <span class="due-metric-label">মোট বিল</span>
+                        <span class="due-metric-val">৳ ${total}</span>
+                      </div>
+                      <div class="due-metric">
+                        <span class="due-metric-label">জমা হয়েছে</span>
+                        <span class="due-metric-val paid">৳ ${paid}</span>
+                      </div>
+                      <div class="due-metric">
+                        <span class="due-metric-label">অবশিষ্ট বাকি</span>
+                        <span class="due-metric-val rem">৳ ${due}</span>
+                      </div>
+                    </div>
+                    <div class="due-pay-row">
+                      <input type="number" id="duePayInput-${idx}" class="due-pay-input" value="${due}" min="1" max="${due}" placeholder="জমার পরিমাণ" />
+                      <button type="button" class="btn btn-success" onclick="payDueAmount(${idx})">💰 জমা নিন</button>
+                      <button type="button" class="btn btn-outline" style="padding:7px 9px; font-size:0.76rem;" onclick="settleDue(${idx})">পূর্ণ শোধ</button>
+                    </div>
+                  </article>`;
+              })
+              .join("");
+
+      body.innerHTML = `
+        <div class="due-summary-banner">
+          <div>
+            <div class="due-summary-label">মোট বকেয়া (${dueOrders.length}টি হিসাব)</div>
+            <div class="due-summary-amount">৳ ${totalOutstanding}</div>
+          </div>
+          <button type="button" class="due-entry-toggle-btn" onclick="toggleManualDueForm()">${showManualDueForm ? "ফর্ম বন্ধ" : "➕ নতুন বাকি"}</button>
+        </div>
+        ${formHtml}
+        ${listHtml}
+      `;
+    }
+
+    window.openDueModal = function () {
+      renderDueModalBody();
+      document.getElementById("dueModal").classList.add("open");
+      hydrateFromFirebase();
+    };
+
+    function applyDuePayment(index, payRaw) {
       const target = dueOrders[index];
       if (!target) return;
       const targetKey = getOrderKey(target);
+      const currentDue = Math.max(0, Number(target.due) || 0);
+      const payAmount = Math.round(Number(payRaw));
+      if (!Number.isFinite(payAmount) || payAmount <= 0) {
+        showToast("পরিশোধের সঠিক টাকা লিখুন।", "error");
+        return;
+      }
+
+      const applied = Math.min(currentDue, payAmount);
+      const nextDue = Math.max(0, currentDue - applied);
+      const isFullySettled = nextDue === 0;
+
+      const updateOrderFields = (rec) => {
+        const recTotal = Math.max(0, Number(rec.total) || currentDue);
+        const prevPaid = Math.max(0, Number(rec.paid) || 0);
+        const nextPaid = isFullySettled ? recTotal : Math.min(recTotal, prevPaid + applied);
+        rec.paid = nextPaid;
+        rec.due = isFullySettled ? 0 : Math.max(0, recTotal - nextPaid);
+        rec.dueSettled = isFullySettled;
+        if (isFullySettled) {
+          rec.deliveryType = "Cash Delivery";
+        }
+      };
 
       const saleMatch =
         sales.find((s) => getOrderKey(s) === targetKey) ||
         [...sales].reverse().find((s) => String(s.invoice) === String(target.invoice));
       if (saleMatch) {
-        saleMatch.paid = Number(saleMatch.total) || 0;
-        saleMatch.due = 0;
-        saleMatch.deliveryType = "Cash Delivery";
-        saleMatch.dueSettled = true;
+        updateOrderFields(saleMatch);
       }
 
       const archiveMatch =
         archiveSales.find((a) => getOrderKey(a) === targetKey) ||
         [...archiveSales].reverse().find((a) => String(a.invoice) === String(target.invoice));
       if (archiveMatch) {
-        archiveMatch.paid = Number(archiveMatch.total) || 0;
-        archiveMatch.due = 0;
-        archiveMatch.deliveryType = "Cash Delivery";
-        archiveMatch.dueSettled = true;
+        updateOrderFields(archiveMatch);
       }
 
-      dueOrders.splice(index, 1);
-      persistDueOrders();
-      persistSales();
-      if (!saleMatch && archiveMatch) {
+      if (isFullySettled) {
+        dueOrders.splice(index, 1);
+      } else {
+        updateOrderFields(target);
+      }
+
+      persistDueOrders(dueOrders);
+      if (saleMatch) {
+        persistSales();
+      } else if (archiveMatch) {
         localStorage.setItem("pos_archive_sales", JSON.stringify(archiveSales));
         dbWrite("archiveSales", archiveSales);
       }
       updateDueBadge();
-      openDueModal();
-      showToast(`#${target.invoice} বাকি পরিশোধ সম্পন্ন!`, "success");
+      renderDueModalBody();
+      if (document.getElementById("reportModal")?.classList.contains("open")) {
+        renderReportModalBody();
+      }
+      showToast(
+        isFullySettled
+          ? `#${target.invoice} পুরো বাকি পরিশোধ সম্পন্ন!`
+          : `#${target.invoice} থেকে ৳ ${applied} জমা হয়েছে (বাকি: ৳ ${nextDue})`,
+        "success"
+      );
+    }
+
+    window.payDueAmount = function (index) {
+      const target = dueOrders[index];
+      if (!target) return;
+      const input = document.getElementById(`duePayInput-${index}`);
+      const amount = input ? input.value : target.due;
+      applyDuePayment(index, amount);
+    };
+
+    window.settleDue = function (index) {
+      const target = dueOrders[index];
+      if (!target) return;
+      applyDuePayment(index, target.due);
     };
 
     function summarizeOrders(list) {
@@ -2694,6 +3126,10 @@
       archiveResetAt = new Date().toISOString();
       selectedArchiveYear = "ALL";
       selectedArchiveMonth = "ALL";
+      dueOrders = [];
+      localStorage.removeItem("pos_due_orders");
+      dbWrite("dueOrders", []);
+      updateDueBadge();
       localStorage.removeItem("pos_archive_sales");
       localStorage.setItem("pos_archive_reset_at", archiveResetAt);
       dbWrite("archiveResetAt", archiveResetAt);
@@ -2791,7 +3227,7 @@
 
     window.clearReports = async function () {
       if (!(await verifyPin("সব রিপোর্ট রিসেট"))) return;
-      if (!(await openConfirm("বর্তমান রিপোর্ট রিসেট", "আপনি কি বর্তমান রিপোর্ট, বাকি হিসাব ও স্টক রিসেট করতে চান? ('চলমান হিসাব' মুছবে না)", "হ্যাঁ, রিসেট করুন"))) return;
+      if (!(await openConfirm("বর্তমান রিপোর্ট রিসেট", "আপনি কি বর্তমান রিপোর্ট ও স্টক রিসেট করতে চান? ('চলমান হিসাব' ও বকেয়া বাকি মুছবে না)", "হ্যাঁ, রিসেট করুন"))) return;
       const savedImages = {};
       products.forEach((p) => {
         const clean = sanitizeImageUrl(p.image);
@@ -2802,14 +3238,12 @@
       dbWrite("sessionResetAt", sessionResetAt);
 
       localStorage.removeItem("pos_sales");
-      localStorage.removeItem("pos_due_orders");
       localStorage.removeItem("pos_stock");
       localStorage.removeItem("pos_invoice_seq");
       localStorage.removeItem("pos_kitchen_orders");
       kitchenOrders = [];
       dbWrite("kitchenOrders", []);
       sales = [];
-      dueOrders = [];
       cart = {};
       products = defaultProducts.map((p) => ({
         ...p,
@@ -2819,8 +3253,7 @@
       persistProducts();
       localStorage.setItem("pos_sales", JSON.stringify([]));
       dbWrite("orders", []);
-      persistDueOrders([]);
-      updateDueBadge();
+      syncDueOrdersFromArchive(true);
       persistInvoiceSeq(1001);
       renderProducts();
       renderReportModalBody();
@@ -2885,6 +3318,7 @@
     }
 
     updateInstallBtn();
+    syncDueOrdersFromArchive(false);
     renderProducts();
     hydrateFromFirebase();
   </script>
