@@ -1,340 +1,960 @@
-name: Build Android APK
+name: Build Kitchen Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches: ["main"]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
 
-      - name: Set up Java 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: "temurin"
+          java-version: "17"
 
-      - name: Prepare web files, splash screen & print bridge
+      - name: Prepare web assets
         run: |
-          mkdir -p www
-          for f in *; do
-            case "$f" in
-              www|android|assets|node_modules|package.json|package-lock.json|capacitor.config.json|capacitor.config.ts) ;;
-              *) cp -r "$f" www/ ;;
-            esac
-          done
-
-          node -e '
-          const fs = require("fs");
-          let html = fs.readFileSync("www/index.html", "utf8");
-
-          const logoFiles = ["logo.png", "logo.jpg", "logo.jpeg", "logo.webp", "icon.png", "icon.jpg"];
-          const foundLogo = logoFiles.find((f) => fs.existsSync("www/" + f)) || "";
-
-          const printBridge = `<script>
-          (function() {
-            var origPrint = window.print ? window.print.bind(window) : function(){};
-            window.print = function() {
-              if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.print === "function") {
-                window.AndroidPrintBridge.print();
-              } else {
-                origPrint();
-              }
-            };
-            var origOpen = window.open ? window.open.bind(window) : null;
-            window.open = function(url, name, specs) {
-              if (window.AndroidPrintBridge && (!url || url === "" || url === "about:blank")) {
-                var buffer = "";
-                var winObj = {
-                  document: {
-                    open: function() { buffer = ""; },
-                    write: function(s) { buffer += (s || ""); },
-                    writeln: function(s) { buffer += (s || "") + "\\n"; },
-                    close: function() {
-                      if (typeof winObj.onload === "function") {
-                        setTimeout(function() { winObj.onload(); }, 50);
-                      }
-                    }
-                  },
-                  focus: function() {},
-                  close: function() {},
-                  print: function() {
-                    if (buffer && typeof window.AndroidPrintBridge.printHtml === "function") {
-                      window.AndroidPrintBridge.printHtml(buffer);
-                    } else {
-                      window.AndroidPrintBridge.print();
-                    }
-                  }
-                };
-                return winObj;
-              }
-              return origOpen ? origOpen(url, name, specs) : null;
-            };
-          })();
-          </script>`;
-
-          const splashOverlay = `<style>
-          #tp-splash-screen {
-            position: fixed;
-            inset: 0;
-            z-index: 2147483647;
-            background: #0B0F1A;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            transition: opacity 0.45s ease;
-          }
-          #tp-splash-screen.tp-hide {
-            opacity: 0;
-            pointer-events: none;
-          }
-          #tp-splash-logo {
-            width: 190px;
-            max-width: 65vw;
-            max-height: 150px;
-            object-fit: contain;
-            border-radius: 10px;
-            margin-bottom: 18px;
-          }
-          #tp-splash-title {
-            color: #FFFFFF;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            font-size: 21px;
-            font-weight: 500;
-            letter-spacing: 0.3px;
-            text-align: center;
-          }
-          #tp-splash-bar {
-            position: fixed;
-            bottom: 52px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 150px;
-            height: 2px;
-            background: rgba(255, 255, 255, 0.18);
-            border-radius: 999px;
-            overflow: hidden;
-          }
-          #tp-splash-bar-fill {
-            width: 45%;
-            height: 100%;
-            background: #FFFFFF;
-            border-radius: 999px;
-            animation: tpSplashSlide 1.1s ease-in-out infinite;
-          }
-          @keyframes tpSplashSlide {
-            0% { transform: translateX(-100%); }
-            50% { transform: translateX(120%); }
-            100% { transform: translateX(240%); }
-          }
-          @media print {
-            #tp-splash-screen { display: none !important; }
-          }
-          </style>
-          <div id="tp-splash-screen">
-            <img id="tp-splash-logo" src="${foundLogo}" alt="Tasty & Pasty Point" onerror="this.style.display=\\"none\\"" />
-            <div id="tp-splash-title">Tasty &amp; Pasty Point</div>
-            <div id="tp-splash-bar"><div id="tp-splash-bar-fill"></div></div>
-          </div>
-          <script>
-          (function() {
-            var img = document.getElementById("tp-splash-logo");
-            if (img && !img.getAttribute("src")) {
-              var pageImg = document.querySelector("img:not(#tp-splash-logo)");
-              if (pageImg && pageImg.src) {
-                img.src = pageImg.src;
-                img.style.display = "block";
-              } else {
-                img.style.display = "none";
-              }
-            }
-            window.addEventListener("load", function() {
-              setTimeout(function() {
-                var el = document.getElementById("tp-splash-screen");
-                if (el) {
-                  el.classList.add("tp-hide");
-                  setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 500);
-                }
-              }, 1600);
-            });
-          })();
-          </script>`;
-
-          if (html.includes("</head>")) {
-            html = html.replace("</head>", () => printBridge + "\n</head>");
-          } else {
-            html = printBridge + "\n" + html;
-          }
-
-          if (/<body[^>]*>/i.test(html)) {
-            html = html.replace(/<body([^>]*)>/i, (m) => m + "\n" + splashOverlay);
-          } else {
-            html = splashOverlay + "\n" + html;
-          }
-
-          fs.writeFileSync("www/index.html", html, "utf8");
-          '
+          if grep -q "/src/" index.html 2>/dev/null && [ -f package.json ]; then
+            npm install --legacy-peer-deps --no-audit --no-fund || true
+            npm run build || true
+          fi
+          if [ ! -f dist/index.html ]; then
+            mkdir -p dist
+            cp -f index.html dist/index.html
+            if [ -d public ]; then
+              cp -rf public/. dist/
+            fi
+          fi
 
       - name: Setup Capacitor and build Android project
         run: |
-          npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets sharp
-          npx cap init "Tasty Pasty POS" "com.tastypasty.pos" --web-dir www
-          npx cap add android
+          npm install --legacy-peer-deps --no-save @capacitor/core@^6.0.0 @capacitor/cli@^6.0.0 @capacitor/android@^6.0.0 @capacitor/assets sharp
+          test -f node_modules/@capacitor/android/capacitor/build.gradle
+          rm -f capacitor.config.ts capacitor.config.mjs
+          node --input-type=commonjs << 'EOF_CAP_CFG'
+          const fs = require("fs");
+          const cfg = {
+            appId: "com.tastypasty.kitchen",
+            appName: "Tasty Kitchen",
+            webDir: "dist",
+            server: { androidScheme: "https" },
+            plugins: {
+              SplashScreen: {
+                launchShowDuration: 2200,
+                backgroundColor: "#0d111a",
+                showSpinner: false,
+                androidScaleType: "CENTER_INSIDE"
+              }
+            }
+          };
+          fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2));
+          EOF_CAP_CFG
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
 
       - name: Generate App Launcher Icon
         run: |
-          node -e '
+          LOGO_SRC=""
+          for f in \
+            icons/kitchen-512.png \
+            public/icons/kitchen-512.png \
+            icons/kitchen-192.png \
+            public/icons/kitchen-192.png \
+            icons/kitchen-apple-180.png \
+            public/icons/kitchen-apple-180.png \
+            public/logo.png \
+            logo.png \
+            public/icon.png \
+            icon.png \
+            assets/logo.png \
+            assets/icon.png; do
+            if [ -f "$f" ]; then
+              LOGO_SRC="$f"
+              break
+            fi
+          done
+          if [ -z "$LOGO_SRC" ]; then
+            LOGO_SRC="$(find . -maxdepth 3 -type f \( -iname '*kitchen*.png' -o -iname '*logo*.png' -o -iname '*icon*.png' \) ! -path './node_modules/*' ! -path './android/*' ! -path './assets/*' | head -n 1 || true)"
+          fi
+          echo "Detected LOGO_SRC=$LOGO_SRC"
+          if [ -n "$LOGO_SRC" ]; then
+            export LOGO_SRC
+            node --input-type=commonjs << 'EOF_ICON_GEN'
           const fs = require("fs");
+          const path = require("path");
           const sharp = require("sharp");
-          const candidates = ["logo.png", "logo.jpg", "logo.jpeg", "logo.webp", "icon.png", "icon.jpg"];
-          const srcFile = candidates.find((f) => fs.existsSync(f));
-          if (!srcFile) {
-            console.log("No logo file found; keeping default launcher icon.");
+
+          const logoSrc = process.env.LOGO_SRC || "";
+          if (!logoSrc || !fs.existsSync(logoSrc)) {
             process.exit(0);
           }
+
           (async () => {
+            const { data, info } = await sharp(logoSrc).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+            const { width: w, height: h, channels } = info;
+
+            function px(x, y) {
+              const cx = Math.max(0, Math.min(w - 1, x));
+              const cy = Math.max(0, Math.min(h - 1, y));
+              const i = (cy * w + cx) * channels;
+              return [data[i], data[i + 1], data[i + 2], data[i + 3]];
+            }
+
+            const corners = [px(1, 1), px(w - 2, 1), px(1, h - 2), px(w - 2, h - 2)];
+            const transparentCorners = corners.every((c) => c[3] < 30);
+
+            function colorDist(a, b) {
+              return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+            }
+
+            const opaqueUniformCorners =
+              !transparentCorners &&
+              corners.every((c) => c[3] > 230) &&
+              corners.every((c) => colorDist(c, corners[0]) <= 24);
+
+            let bgRgb = { r: 13, g: 17, b: 26, alpha: 1 };
+            if (opaqueUniformCorners) {
+              bgRgb = {
+                r: Math.round((corners[0][0] + corners[1][0] + corners[2][0] + corners[3][0]) / 4),
+                g: Math.round((corners[0][1] + corners[1][1] + corners[2][1] + corners[3][1]) / 4),
+                b: Math.round((corners[0][2] + corners[1][2] + corners[2][2] + corners[3][2]) / 4),
+                alpha: 1,
+              };
+            }
+
+            const bgHex =
+              "#" +
+              [bgRgb.r, bgRgb.g, bgRgb.b]
+                .map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0"))
+                .join("");
+
+            let minX = w, minY = h, maxX = -1, maxY = -1;
+            if (transparentCorners) {
+              for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                  if (data[(y * w + x) * channels + 3] >= 24) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                  }
+                }
+              }
+            } else if (opaqueUniformCorners) {
+              const ref = [bgRgb.r, bgRgb.g, bgRgb.b];
+              for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                  const i = (y * w + x) * channels;
+                  const dist =
+                    Math.abs(data[i] - ref[0]) +
+                    Math.abs(data[i + 1] - ref[1]) +
+                    Math.abs(data[i + 2] - ref[2]);
+                  if (dist > 28 && data[i + 3] >= 24) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                  }
+                }
+              }
+            }
+
+            let cropLeft = 0, cropTop = 0, cropW = w, cropH = h;
+            let trimmed = false;
+            if (maxX >= minX && maxY >= minY) {
+              const candW = maxX - minX + 1;
+              const candH = maxY - minY + 1;
+              if (candW >= w * 0.2 && candH >= h * 0.2) {
+                cropLeft = minX;
+                cropTop = minY;
+                cropW = candW;
+                cropH = candH;
+                trimmed = cropW < w * 0.88 || cropH < h * 0.88;
+              }
+            }
+
+            const fgContentBuf = await sharp(logoSrc)
+              .ensureAlpha()
+              .extract({ left: cropLeft, top: cropTop, width: cropW, height: cropH })
+              .png()
+              .toBuffer();
+
+            const adaptiveLogoPx = trimmed ? 672 : transparentCorners ? 720 : 760;
+            const legacyLogoPx = trimmed ? 900 : 1024;
+
+            const adaptiveInner = await sharp(fgContentBuf)
+              .resize(adaptiveLogoPx, adaptiveLogoPx, {
+                fit: "contain",
+                background: { r: 0, g: 0, b: 0, alpha: 0 },
+              })
+              .png()
+              .toBuffer();
+
+            const fgMaster = await sharp({
+              create: { width: 1024, height: 1024, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+            })
+              .composite([{ input: adaptiveInner, gravity: "center" }])
+              .png()
+              .toBuffer();
+
+            const bgMaster = await sharp({
+              create: { width: 1024, height: 1024, channels: 4, background: bgRgb },
+            })
+              .png()
+              .toBuffer();
+
+            const legacyInner = await sharp(fgContentBuf)
+              .resize(legacyLogoPx, legacyLogoPx, {
+                fit: "contain",
+                background: { r: 0, g: 0, b: 0, alpha: 0 },
+              })
+              .png()
+              .toBuffer();
+
+            const legacyMaster = await sharp({
+              create: { width: 1024, height: 1024, channels: 4, background: bgRgb },
+            })
+              .composite([{ input: legacyInner, gravity: "center" }])
+              .png()
+              .toBuffer();
+
             fs.mkdirSync("assets", { recursive: true });
-            const bg = { r: 11, g: 15, b: 26, alpha: 1 };
+            fs.writeFileSync("assets/icon-foreground.png", fgMaster);
+            fs.writeFileSync("assets/icon-background.png", bgMaster);
+            fs.writeFileSync("assets/icon.png", legacyMaster);
+            fs.writeFileSync("assets/splash.png", legacyMaster);
+            fs.writeFileSync("assets/bg_hex.txt", bgHex, "utf8");
+            console.log(`Prepared master icons from ${logoSrc} (${w}x${h} -> ${cropW}x${cropH}, adaptive=${adaptiveLogoPx}px, bg=${bgHex})`);
+          })();
+          EOF_ICON_GEN
+            BG_HEX="$(cat assets/bg_hex.txt 2>/dev/null || echo '#0d111a')"
+            npx @capacitor/assets generate --android --iconBackgroundColor "$BG_HEX" --splashBackgroundColor '#0d111a' || true
+            node --input-type=commonjs << 'EOF_MIPMAPS'
+          const fs = require("fs");
+          const path = require("path");
+          const sharp = require("sharp");
 
-            const iconBuf = await sharp(srcFile)
-              .resize(740, 740, { fit: "contain", background: bg })
-              .png()
-              .toBuffer();
+          const resDir = "android/app/src/main/res";
+          const densities = [
+            { name: "mipmap-mdpi", legacy: 48, adaptive: 108 },
+            { name: "mipmap-hdpi", legacy: 72, adaptive: 162 },
+            { name: "mipmap-xhdpi", legacy: 96, adaptive: 216 },
+            { name: "mipmap-xxhdpi", legacy: 144, adaptive: 324 },
+            { name: "mipmap-xxxhdpi", legacy: 192, adaptive: 432 },
+          ];
 
-            await sharp({
-              create: { width: 1024, height: 1024, channels: 4, background: bg }
-            })
-              .composite([{ input: iconBuf, gravity: "center" }])
-              .png()
-              .toFile("assets/icon-only.png");
+          (async () => {
+            const fgMaster = fs.readFileSync("assets/icon-foreground.png");
+            const bgMaster = fs.readFileSync("assets/icon-background.png");
+            const legacyMaster = fs.readFileSync("assets/icon.png");
 
-            const fgBuf = await sharp(srcFile)
-              .resize(650, 650, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
-              .png()
-              .toBuffer();
+            for (const d of densities) {
+              const outDir = path.join(resDir, d.name);
+              fs.mkdirSync(outDir, { recursive: true });
+              await sharp(fgMaster).resize(d.adaptive, d.adaptive).png().toFile(path.join(outDir, "ic_launcher_foreground.png"));
+              await sharp(bgMaster).resize(d.adaptive, d.adaptive).png().toFile(path.join(outDir, "ic_launcher_background.png"));
+              await sharp(legacyMaster).resize(d.legacy, d.legacy).png().toFile(path.join(outDir, "ic_launcher.png"));
+              const circleSvg = Buffer.from(
+                `<svg width="${d.legacy}" height="${d.legacy}" viewBox="0 0 ${d.legacy} ${d.legacy}"><circle cx="${d.legacy / 2}" cy="${d.legacy / 2}" r="${d.legacy / 2}" fill="#ffffff"/></svg>`
+              );
+              await sharp(legacyMaster)
+                .resize(d.legacy, d.legacy)
+                .composite([{ input: circleSvg, blend: "dest-in" }])
+                .png()
+                .toFile(path.join(outDir, "ic_launcher_round.png"));
+            }
 
-            await sharp({
-              create: { width: 1024, height: 1024, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } }
-            })
-              .composite([{ input: fgBuf, gravity: "center" }])
-              .png()
-              .toFile("assets/icon-foreground.png");
-
-            await sharp({
-              create: { width: 1024, height: 1024, channels: 4, background: bg }
-            })
-              .png()
-              .toFile("assets/icon-background.png");
-
-            console.log("Generated Capacitor icon assets from:", srcFile);
-          })().catch((err) => { console.error(err); process.exit(1); });
-          '
-          if [ -d "assets" ]; then
-            npx capacitor-assets generate --android
+            const anydpiDir = path.join(resDir, "mipmap-anydpi-v26");
+            fs.mkdirSync(anydpiDir, { recursive: true });
+            const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@mipmap/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n`;
+            fs.writeFileSync(path.join(anydpiDir, "ic_launcher.xml"), adaptiveXml, "utf8");
+            fs.writeFileSync(path.join(anydpiDir, "ic_launcher_round.xml"), adaptiveXml, "utf8");
+            console.log("Wrote full-size Android adaptive & legacy mipmap icons across all densities.");
+          })();
+          EOF_MIPMAPS
           fi
 
-      - name: Configure Native Splash Background & Print Bridge
+      - name: Configure Native Splash, Voice Bridge & Background Notification Service
         run: |
-          rm -f android/app/src/main/res/drawable*/splash*
-          cat << 'EOF' > android/app/src/main/res/drawable/splash.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#0B0F1A" />
-          </shape>
-          EOF
+          node --input-type=commonjs << 'EOF_ANDROID_BRIDGE'
+          const fs = require("fs");
+          const path = require("path");
 
-          cat << 'EOF' > android/app/src/main/java/com/tastypasty/pos/MainActivity.java
-          package com.tastypasty.pos;
+          function findMainActivity(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                const found = findMainActivity(full);
+                if (found) return found;
+              } else if (entry.name === "MainActivity.java") {
+                return full;
+              }
+            }
+            return null;
+          }
 
-          import android.content.Context;
-          import android.graphics.Color;
+          const javaRoot = "android/app/src/main/java";
+          const mainActPath = findMainActivity(javaRoot);
+          if (!mainActPath) {
+            throw new Error("MainActivity.java not found under " + javaRoot);
+          }
+          const pkgDir = path.dirname(mainActPath);
+          const origMain = fs.readFileSync(mainActPath, "utf8");
+          const pkgMatch = origMain.match(/package\s+([^;]+);/);
+          const pkgName = pkgMatch ? pkgMatch[1].trim() : "com.tastypasty.kitchen";
+
+          const mainActivityJava = `package ${pkgName};
+
+          import android.Manifest;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.media.AudioAttributes;
+          import android.os.Build;
           import android.os.Bundle;
-          import android.print.PrintAttributes;
-          import android.print.PrintDocumentAdapter;
-          import android.print.PrintManager;
+          import android.speech.tts.TextToSpeech;
           import android.webkit.JavascriptInterface;
+          import android.webkit.WebSettings;
           import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
+          import java.util.Locale;
 
           public class MainActivity extends BridgeActivity {
-              private WebView printWebViewRef;
+              private static final int REQ_NOTIF = 4101;
+              private static final String PREFS = "tasty_kitchen_prefs";
+              private TextToSpeech tts;
+              private volatile boolean ttsReady = false;
+              private String pendingSpeech = null;
+              private boolean bridgeConfigured = false;
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  getWindow().setStatusBarColor(Color.parseColor("#0B0F1A"));
-                  getWindow().setNavigationBarColor(Color.parseColor("#0B0F1A"));
-                  getWindow().getDecorView().setBackgroundColor(Color.parseColor("#0B0F1A"));
+                  initTts();
+                  configureWebViewBridge();
+                  requestNotifPermission();
+                  startMonitorService();
               }
 
               @Override
-              protected void load() {
-                  super.load();
-                  if (getBridge() != null && getBridge().getWebView() != null) {
-                      WebView webView = getBridge().getWebView();
-                      webView.addJavascriptInterface(new AndroidPrintBridge(this, webView), "AndroidPrintBridge");
+              public void onResume() {
+                  super.onResume();
+                  setForegroundState(true);
+                  configureWebViewBridge();
+                  startMonitorService();
+              }
+
+              @Override
+              public void onPause() {
+                  setForegroundState(false);
+                  super.onPause();
+              }
+
+              @Override
+              public void onDestroy() {
+                  setForegroundState(false);
+                  if (tts != null) {
+            try {
+                tts.stop();
+                tts.shutdown();
+            } catch (Exception ignored) {}
+                  }
+                  super.onDestroy();
+              }
+
+              private void setForegroundState(boolean isForeground) {
+                  SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                  sp.edit()
+            .putBoolean("app_foreground", isForeground)
+            .putLong("app_heartbeat_ms", System.currentTimeMillis())
+            .apply();
+              }
+
+              private void initTts() {
+                  tts = new TextToSpeech(getApplicationContext(), status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                try {
+                    int res = tts.setLanguage(new Locale("bn", "BD"));
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        res = tts.setLanguage(new Locale("bn", "IN"));
+                    }
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        tts.setLanguage(Locale.getDefault());
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        tts.setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build());
+                    }
+                    tts.setSpeechRate(0.95f);
+                    ttsReady = true;
+                    if (pendingSpeech != null) {
+                        String text = pendingSpeech;
+                        pendingSpeech = null;
+                        speakInternal(text);
+                    }
+                } catch (Exception ignored) {}
+            }
+                  });
+              }
+
+              private void speakInternal(String text) {
+                  if (tts == null || text == null || text.trim().isEmpty()) return;
+                  try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kitchen_fg_" + System.currentTimeMillis());
+            } else {
+                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null);
+            }
+                  } catch (Exception ignored) {}
+              }
+
+              private void configureWebViewBridge() {
+                  if (bridgeConfigured) return;
+                  try {
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                WebView webView = getBridge().getWebView();
+                WebSettings settings = webView.getSettings();
+                settings.setMediaPlaybackRequiresUserGesture(false);
+                settings.setDomStorageEnabled(true);
+                settings.setJavaScriptEnabled(true);
+                webView.addJavascriptInterface(new KitchenBridge(), "AndroidBridge");
+                bridgeConfigured = true;
+            }
+                  } catch (Exception ignored) {}
+              }
+
+              private void requestNotifPermission() {
+                  if (Build.VERSION.SDK_INT >= 33) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQ_NOTIF
+                );
+            }
                   }
               }
 
-              private class AndroidPrintBridge {
-                  private final Context context;
-                  private final WebView mainWebView;
+              private void startMonitorService() {
+                  try {
+            Intent svc = new Intent(this, KitchenMonitorService.class);
+            ContextCompat.startForegroundService(this, svc);
+                  } catch (Exception ignored) {}
+              }
 
-                  AndroidPrintBridge(Context context, WebView mainWebView) {
-                      this.context = context;
-                      this.mainWebView = mainWebView;
+              public class KitchenBridge {
+                  @JavascriptInterface
+                  public String isNativeBridge() {
+            return "1";
                   }
 
                   @JavascriptInterface
-                  public void print() {
-                      mainWebView.post(() -> {
-                          PrintManager printManager = (PrintManager) context.getSystemService(Context.PRINT_SERVICE);
-                          if (printManager != null) {
-                              String jobName = "Tasty Pasty POS Memo";
-                              PrintDocumentAdapter adapter = mainWebView.createPrintDocumentAdapter(jobName);
-                              printManager.print(jobName, adapter, new PrintAttributes.Builder().build());
-                          }
-                      });
+                  public void speakBn(final String text) {
+            runOnUiThread(() -> {
+                if (ttsReady) {
+                    speakInternal(text);
+                } else {
+                    pendingSpeech = text;
+                }
+            });
                   }
 
                   @JavascriptInterface
-                  public void printHtml(String html) {
-                      mainWebView.post(() -> {
-                          WebView printView = new WebView(context);
-                          printView.getSettings().setJavaScriptEnabled(true);
-                          printView.setWebViewClient(new WebViewClient() {
-                              @Override
-                              public void onPageFinished(WebView view, String url) {
-                                  PrintManager printManager = (PrintManager) context.getSystemService(Context.PRINT_SERVICE);
-                                  if (printManager != null) {
-                                      String jobName = "Tasty Pasty POS Memo";
-                                      PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(jobName);
-                                      printManager.print(jobName, adapter, new PrintAttributes.Builder().build());
-                                  }
-                              }
-                          });
-                          printWebViewRef = printView;
-                          printView.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
-                      });
+                  public void setSoundEnabled(boolean enabled) {
+            getSharedPreferences(PREFS, MODE_PRIVATE)
+                .edit()
+                .putBoolean("sound_enabled", enabled)
+                .apply();
+                  }
+
+                  @JavascriptInterface
+                  public void syncSeenInvoices(String jsonArray) {
+            if (jsonArray == null) return;
+            getSharedPreferences(PREFS, MODE_PRIVATE)
+                .edit()
+                .putString("seen_pending_json", jsonArray)
+                .putBoolean("has_baseline", true)
+                .apply();
                   }
               }
           }
-          EOF
+          `;
+
+          const serviceJava = `package ${pkgName};
+
+          import android.app.AlarmManager;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.ServiceInfo;
+          import android.media.AudioAttributes;
+          import android.media.AudioManager;
+          import android.media.Ringtone;
+          import android.media.RingtoneManager;
+          import android.media.ToneGenerator;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.IBinder;
+          import android.os.Looper;
+          import android.os.SystemClock;
+          import android.os.VibrationEffect;
+          import android.os.Vibrator;
+          import android.speech.tts.TextToSpeech;
+          import androidx.core.app.NotificationCompat;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.io.BufferedReader;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.nio.charset.StandardCharsets;
+          import java.util.HashSet;
+          import java.util.Locale;
+          import java.util.Set;
+          import java.util.concurrent.Executors;
+          import java.util.concurrent.ScheduledExecutorService;
+          import java.util.concurrent.TimeUnit;
+
+          public class KitchenMonitorService extends Service {
+              private static final String FIREBASE_URL = "https://tasty-pasty-default-rtdb.asia-southeast1.firebasedatabase.app/tastyPastyPoint/kitchenOrders.json";
+              private static final String PREFS = "tasty_kitchen_prefs";
+              private static final String CH_BG = "kitchen_bg_monitor_v1";
+              private static final String CH_ALERT = "kitchen_new_order_alert_v3";
+              private static final int FG_ID = 7701;
+              private static final String VOICE_TEXT = "একটি নতুন অর্ডার এসেছে প্রস্তুতি নিন";
+
+              private ScheduledExecutorService executor;
+              private Handler mainHandler;
+              private TextToSpeech tts;
+              private volatile boolean ttsReady = false;
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  mainHandler = new Handler(Looper.getMainLooper());
+                  createChannels();
+                  startAsForeground();
+                  initTts();
+                  executor = Executors.newSingleThreadScheduledExecutor();
+                  executor.scheduleWithFixedDelay(this::pollFirebaseOrders, 2, 4, TimeUnit.SECONDS);
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  startAsForeground();
+                  return START_STICKY;
+              }
+
+              @Override
+              public void onTaskRemoved(Intent rootIntent) {
+                  SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                  sp.edit().putBoolean("app_foreground", false).apply();
+                  try {
+            Intent restartIntent = new Intent(getApplicationContext(), KitchenMonitorService.class);
+            int flags = PendingIntent.FLAG_ONE_SHOT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent pi = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? PendingIntent.getForegroundService(getApplicationContext(), 7702, restartIntent, flags)
+                : PendingIntent.getService(getApplicationContext(), 7702, restartIntent, flags);
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if (am != null) {
+                am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 1200, pi);
+            }
+                  } catch (Exception ignored) {}
+                  super.onTaskRemoved(rootIntent);
+              }
+
+              @Override
+              public void onDestroy() {
+                  if (executor != null) {
+            executor.shutdownNow();
+                  }
+                  if (tts != null) {
+            try {
+                tts.stop();
+                tts.shutdown();
+            } catch (Exception ignored) {}
+                  }
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+
+              private void createChannels() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null) return;
+
+            NotificationChannel bg = new NotificationChannel(
+                CH_BG,
+                "কিচেন ব্যাকগ্রাউন্ড সার্ভিস",
+                NotificationManager.IMPORTANCE_LOW
+            );
+            bg.setDescription("অ্যাপ বন্ধ থাকলেও নতুন কিচেন অর্ডার মনিটর করে");
+            bg.setSound(null, null);
+            nm.createNotificationChannel(bg);
+
+            NotificationChannel alert = new NotificationChannel(
+                CH_ALERT,
+                "নতুন কিচেন অর্ডার এলার্ম",
+                NotificationManager.IMPORTANCE_HIGH
+            );
+            alert.setDescription("নতুন অর্ডার এলে নোটিফিকেশন ও সাউন্ড এলার্ম দেয়");
+            alert.enableVibration(true);
+            alert.setVibrationPattern(new long[]{0, 300, 120, 300, 120, 400});
+            Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+            alert.setSound(soundUri, attrs);
+            nm.createNotificationChannel(alert);
+                  }
+              }
+
+              private void startAsForeground() {
+                  Intent openIntent = new Intent(this, MainActivity.class);
+                  openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+                  PendingIntent contentPi = PendingIntent.getActivity(this, 0, openIntent, piFlags);
+
+                  Notification notif = new NotificationCompat.Builder(this, CH_BG)
+            .setSmallIcon(getApplicationInfo().icon)
+            .setContentTitle("Tasty Kitchen চালু আছে")
+            .setContentText("নতুন অর্ডারের জন্য লাইভ মনিটর চলছে")
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(contentPi)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build();
+
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(FG_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+                  } else {
+            startForeground(FG_ID, notif);
+                  }
+              }
+
+              private void initTts() {
+                  tts = new TextToSpeech(getApplicationContext(), status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                try {
+                    int res = tts.setLanguage(new Locale("bn", "BD"));
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        res = tts.setLanguage(new Locale("bn", "IN"));
+                    }
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        tts.setLanguage(Locale.getDefault());
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        tts.setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build());
+                    }
+                    tts.setSpeechRate(0.95f);
+                    ttsReady = true;
+                } catch (Exception ignored) {}
+            }
+                  });
+              }
+
+              private void pollFirebaseOrders() {
+                  HttpURLConnection conn = null;
+                  try {
+            URL url = new URL(FIREBASE_URL);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(4500);
+            conn.setReadTimeout(4500);
+            conn.setUseCaches(false);
+            if (conn.getResponseCode() != 200) return;
+
+            BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+
+            String body = sb.toString().trim();
+            JSONArray arr = body.startsWith("[") ? new JSONArray(body) : new JSONArray();
+
+            Set<Integer> currentPending = new HashSet<>();
+            JSONObject latestNew = null;
+
+            SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+            boolean hasBaseline = sp.getBoolean("has_baseline", false);
+            Set<Integer> seen = parseSeenSet(sp.getString("seen_pending_json", "[]"));
+
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj == null) continue;
+                String status = obj.optString("status", "pending");
+                if ("pending".equals(status)) {
+                    int inv = obj.optInt("invoice", 0);
+                    if (inv > 0) {
+                        currentPending.add(inv);
+                        if (hasBaseline && !seen.contains(inv)) {
+                            latestNew = obj;
+                        }
+                    }
+                }
+            }
+
+            JSONArray nextSeenArr = new JSONArray();
+            for (Integer inv : currentPending) {
+                nextSeenArr.put(inv);
+            }
+            sp.edit()
+                .putString("seen_pending_json", nextSeenArr.toString())
+                .putBoolean("has_baseline", true)
+                .apply();
+
+            if (latestNew != null) {
+                boolean isFg = sp.getBoolean("app_foreground", false);
+                long lastActive = sp.getLong("app_heartbeat_ms", 0L);
+                boolean appVisibleNow = isFg && (System.currentTimeMillis() - lastActive < 180000L);
+                boolean soundEnabled = sp.getBoolean("sound_enabled", true);
+
+                if (!appVisibleNow) {
+                    triggerBackgroundNotificationAndAlarm(latestNew, soundEnabled);
+                }
+            }
+                  } catch (Exception ignored) {
+                  } finally {
+            if (conn != null) conn.disconnect();
+                  }
+              }
+
+              private Set<Integer> parseSeenSet(String raw) {
+                  Set<Integer> set = new HashSet<>();
+                  try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                int v = arr.optInt(i, 0);
+                if (v > 0) set.add(v);
+            }
+                  } catch (Exception ignored) {}
+                  return set;
+              }
+
+              private void triggerBackgroundNotificationAndAlarm(JSONObject order, boolean soundEnabled) {
+                  int invoice = order.optInt("invoice", 1001);
+                  String customer = order.optString("customer", "নগদ কাস্টমার");
+                  JSONArray items = order.optJSONArray("items");
+                  int totalQty = 0;
+                  if (items != null) {
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject it = items.optJSONObject(i);
+                if (it != null) totalQty += it.optInt("qty", 0);
+            }
+                  }
+
+                  Intent openIntent = new Intent(this, MainActivity.class);
+                  openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+                  PendingIntent contentPi = PendingIntent.getActivity(this, invoice, openIntent, piFlags);
+
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CH_ALERT)
+            .setSmallIcon(getApplicationInfo().icon)
+            .setContentTitle("🔔 নতুন কিচেন অর্ডার #" + invoice)
+            .setContentText(customer + " • " + totalQty + " পিস — " + VOICE_TEXT)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setAutoCancel(true)
+            .setContentIntent(contentPi);
+
+                  NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                  if (nm != null) {
+            nm.notify(8000 + (invoice % 500), builder.build());
+                  }
+
+                  if (!soundEnabled) return;
+
+                  vibrateDevice();
+                  playAlarmBeepAndVoice();
+              }
+
+              private void vibrateDevice() {
+                  try {
+            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (v == null) return;
+            long[] pattern = new long[]{0, 300, 120, 300, 120, 400};
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                v.vibrate(VibrationEffect.createWaveform(pattern, -1));
+            } else {
+                v.vibrate(pattern, -1);
+            }
+                  } catch (Exception ignored) {}
+              }
+
+              private void playAlarmBeepAndVoice() {
+                  try {
+            final ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
+            tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 750);
+            mainHandler.postDelayed(() -> {
+                try { tg.release(); } catch (Exception ignored) {}
+            }, 900);
+                  } catch (Exception e) {
+            try {
+                Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                Ringtone r = RingtoneManager.getRingtone(getApplicationContext(), uri);
+                if (r != null) r.play();
+            } catch (Exception ignored) {}
+                  }
+
+                  mainHandler.postDelayed(() -> {
+            if (ttsReady && tts != null) {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        tts.speak(VOICE_TEXT, TextToSpeech.QUEUE_FLUSH, null, "kitchen_bg_" + System.currentTimeMillis());
+                    } else {
+                        tts.speak(VOICE_TEXT, TextToSpeech.QUEUE_FLUSH, null);
+                    }
+                } catch (Exception ignored) {}
+            }
+                  }, 950);
+              }
+          }
+          `;
+
+          const bootReceiverJava = `package ${pkgName};
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import androidx.core.content.ContextCompat;
+
+          public class BootReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  if (intent == null) return;
+                  String action = intent.getAction();
+                  if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+            try {
+                ContextCompat.startForegroundService(context, new Intent(context, KitchenMonitorService.class));
+            } catch (Exception ignored) {}
+                  }
+              }
+          }
+          `;
+
+          fs.writeFileSync(mainActPath, mainActivityJava, "utf8");
+          fs.writeFileSync(path.join(pkgDir, "KitchenMonitorService.java"), serviceJava, "utf8");
+          fs.writeFileSync(path.join(pkgDir, "BootReceiver.java"), bootReceiverJava, "utf8");
+
+          const manifestPath = "android/app/src/main/AndroidManifest.xml";
+          let manifest = fs.readFileSync(manifestPath, "utf8");
+          const perms = [
+            "android.permission.INTERNET",
+            "android.permission.POST_NOTIFICATIONS",
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+            "android.permission.WAKE_LOCK",
+            "android.permission.VIBRATE",
+            "android.permission.RECEIVE_BOOT_COMPLETED"
+          ];
+          for (const p of perms) {
+            if (!manifest.includes(p)) {
+              manifest = manifest.replace(
+                "<application",
+                `    <uses-permission android:name="${p}" />\n    <application`
+              );
+            }
+          }
+
+          if (!manifest.includes("KitchenMonitorService")) {
+            const serviceDecl = `        <service
+            android:name=".KitchenMonitorService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+                  <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+                  </receiver>
+              </application>`;
+            manifest = manifest.replace("</application>", serviceDecl);
+          }
+          fs.writeFileSync(manifestPath, manifest, "utf8");
+
+          const stylesPath = "android/app/src/main/res/values/styles.xml";
+          if (fs.existsSync(stylesPath)) {
+            let styles = fs.readFileSync(stylesPath, "utf8");
+            if (!styles.includes("#0d111a") && styles.includes("AppTheme.NoActionBarLaunch")) {
+              styles = styles.replace(
+                "<style name=\"AppTheme.NoActionBarLaunch\" parent=\"Theme.SplashScreen\">",
+                "<style name=\"AppTheme.NoActionBarLaunch\" parent=\"Theme.SplashScreen\">\n        <item name=\"android:windowBackground\">#0d111a</item>"
+              );
+              fs.writeFileSync(stylesPath, styles, "utf8");
+            }
+          }
+
+          const resDir = "android/app/src/main/res";
+          function hasMipmapBg(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (hasMipmapBg(full)) return true;
+              } else if (/^ic_launcher_background\./.test(entry.name)) {
+                return true;
+              }
+            }
+            return false;
+          }
+          if (!hasMipmapBg(resDir)) {
+            const valuesDir = path.join(resDir, "values");
+            fs.mkdirSync(valuesDir, { recursive: true });
+            fs.writeFileSync(
+              path.join(valuesDir, "ic_launcher_background.xml"),
+              "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <color name=\"ic_launcher_background\">#0d111a</color>\n</resources>\n",
+              "utf8"
+            );
+            const anydpiDir = path.join(resDir, "mipmap-anydpi-v26");
+            if (fs.existsSync(anydpiDir)) {
+              for (const f of ["ic_launcher.xml", "ic_launcher_round.xml"]) {
+                const xmlPath = path.join(anydpiDir, f);
+                if (fs.existsSync(xmlPath)) {
+                  let xml = fs.readFileSync(xmlPath, "utf8");
+                  xml = xml.replace(/@mipmap\/ic_launcher_background/g, "@color/ic_launcher_background");
+                  fs.writeFileSync(xmlPath, xml, "utf8");
+                }
+              }
+            }
+          }
+          console.log("Configured Android Kitchen Service for package:", pkgName);
+          EOF_ANDROID_BRIDGE
 
       - name: Build Debug APK
         run: |
@@ -342,8 +962,8 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload Kitchen APK
         uses: actions/upload-artifact@v4
         with:
-          name: tasty-pasty-pos-apk
+          name: Tasty-Pasty-Kitchen-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
