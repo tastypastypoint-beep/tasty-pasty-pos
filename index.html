@@ -264,7 +264,7 @@
 
     .product-card {
       border-radius: 16px;
-      padding: 12px;
+      padding: 10px;
       border: 1.5px solid #f9a8d4;
       background: linear-gradient(165deg, #fff1f7 0%, #fff7ed 55%, #f0fdf4 100%);
       box-shadow: 0 4px 12px rgba(216, 27, 96, 0.08);
@@ -300,14 +300,14 @@
 
     .product-thumb {
       width: 100%;
-      height: 118px;
+      height: 104px;
       border-radius: 12px;
       background: linear-gradient(135deg, #fce7f3, #fef3c7);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       border: 1px solid rgba(216, 27, 96, 0.15);
     }
 
@@ -319,39 +319,49 @@
     }
 
     .product-name {
-      font-size: 0.98rem;
+      font-size: 0.94rem;
       font-weight: 700;
-      margin-bottom: 4px;
+      line-height: 1.25;
+      margin-bottom: 6px;
       color: #1f2937;
     }
 
+    .product-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: auto;
+    }
+
     .product-stock {
-      font-size: 0.82rem;
+      font-size: 0.77rem;
       color: var(--success);
       font-weight: 700;
-      margin-bottom: 8px;
-      background: rgba(255, 255, 255, 0.72);
-      display: inline-block;
-      padding: 2px 8px;
+      background: rgba(255, 255, 255, 0.78);
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
       border-radius: 999px;
-      width: fit-content;
+      white-space: nowrap;
     }
 
     .product-stock.low {
       color: var(--danger);
-      background: rgba(254, 226, 226, 0.85);
+      background: rgba(254, 226, 226, 0.88);
     }
 
     .product-price {
-      font-size: 1rem;
+      font-size: 0.92rem;
       font-weight: 700;
       color: var(--primary-dark);
       text-align: right;
-      background: rgba(255, 255, 255, 0.78);
-      padding: 3px 9px;
+      background: rgba(255, 255, 255, 0.82);
+      padding: 2px 8px;
       border-radius: 999px;
-      align-self: flex-end;
       border: 1px solid rgba(216, 27, 96, 0.18);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .order-panel {
@@ -2104,9 +2114,11 @@
           <div>
             <div class="product-thumb">${thumbHtml}</div>
             <div class="product-name">${escapeHtml(p.name)}${badgeText}</div>
-            <div class="product-stock ${p.stock <= 10 ? "low" : ""}">স্টক: ${p.stock} পিস</div>
           </div>
-          <div class="product-price">৳ ${p.price}</div>
+          <div class="product-meta-row">
+            <div class="product-stock ${p.stock <= 3 ? "low" : ""}">স্টক: ${p.stock} পিস</div>
+            <div class="product-price">৳ ${p.price}</div>
+          </div>
         `;
         grid.appendChild(card);
       });
