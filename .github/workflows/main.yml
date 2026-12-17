@@ -39,7 +39,10 @@ jobs:
 
       - name: Setup Capacitor and build Android project
         run: |
-          npm install --legacy-peer-deps --no-save @capacitor/core@^6.0.0 @capacitor/cli@^6.0.0 @capacitor/android@^6.0.0 @capacitor/assets sharp
+          if [ ! -f package.json ]; then
+            npm init -y
+          fi
+          npm install --legacy-peer-deps @capacitor/core@^6.0.0 @capacitor/cli@^6.0.0 @capacitor/android@^6.0.0 @capacitor/assets sharp
           test -f node_modules/@capacitor/android/capacitor/build.gradle
           rm -f capacitor.config.ts capacitor.config.mjs
           node --input-type=commonjs << 'EOF_CAP_CFG'
