@@ -1512,24 +1512,45 @@
       return { year, month, yearMonth: `${year}-${month}` };
     }
 
+    function toArraySafe(raw) {
+      if (Array.isArray(raw)) return raw.filter(Boolean);
+      if (raw && typeof raw === "object") return Object.values(raw).filter(Boolean);
+      return [];
+    }
+
+    function getOrderKey(order) {
+      if (!order) return "";
+      if (order.orderKey) return String(order.orderKey);
+      const createdAt = order.createdAt || "";
+      const inv = Number(order.invoice) || 1001;
+      return createdAt ? createdAt + "#" + inv : "inv#" + inv;
+    }
+
     function enrichOrderRecord(order) {
       const createdAt = order.createdAt || new Date().toISOString();
       const ym = getCurrentYearMonth(createdAt);
+      const inv = Number(order.invoice) || 1001;
       const total = Math.max(0, Number(order.total) || 0);
-      const due = Math.max(0, Number(order.due) || 0);
-      const paid =
-        order.paid !== undefined && order.paid !== null && !Number.isNaN(Number(order.paid))
+      const dueSettled = Boolean(order.dueSettled);
+      const due = dueSettled ? 0 : Math.max(0, Number(order.due) || 0);
+      const paid = dueSettled
+        ? total
+        : order.paid !== undefined && order.paid !== null && !Number.isNaN(Number(order.paid))
           ? Math.max(0, Math.min(total, Number(order.paid)))
           : Math.max(0, total - due);
+      const orderKey = order.orderKey ? String(order.orderKey) : createdAt + "#" + inv;
       return {
         ...order,
+        invoice: inv,
+        orderKey,
         createdAt,
-        year: order.year || ym.year,
-        month: order.month || ym.month,
+        year: String(order.year || ym.year),
+        month: String(order.month || ym.month).padStart(2, "0"),
         yearMonth: order.yearMonth || ym.yearMonth,
         total,
         paid,
-        due
+        due,
+        dueSettled
       };
     }
 
@@ -1581,6 +1602,18 @@
       if (badge) badge.textContent = text;
     }
 
+    let sessionResetAt = localStorage.getItem("pos_session_reset_at") || "";
+    let archiveResetAt = localStorage.getItem("pos_archive_reset_at") || "";
+
+    function isAfterReset(order, resetIso) {
+      if (!resetIso) return true;
+      const resetMs = Date.parse(resetIso);
+      if (Number.isNaN(resetMs)) return true;
+      const orderMs = Date.parse(order && order.createdAt ? order.createdAt : "");
+      if (Number.isNaN(orderMs)) return false;
+      return orderMs > resetMs;
+    }
+
     async function dbWrite(subPath, payload) {
       if (!FIREBASE_DB_URL) return false;
       try {
@@ -1606,28 +1639,48 @@
       }
     }
 
-    function mergeOrdersByInvoice(localArr, remoteRaw) {
-      const remoteArr = Array.isArray(remoteRaw) ? remoteRaw.filter(Boolean).map(enrichOrderRecord) : [];
+    async function dbReadStatus(subPath) {
+      if (!FIREBASE_DB_URL) return { ok: false, data: null };
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/${subPath}.json`, { cache: "no-store" });
+        if (!res.ok) return { ok: false, data: null };
+        const data = await res.json();
+        return { ok: true, data };
+      } catch (err) {
+        return { ok: false, data: null };
+      }
+    }
+
+    function mergeOrdersByKey(localArr, remoteRaw, resetIso = "") {
+      const remoteArr = toArraySafe(remoteRaw).map(enrichOrderRecord).filter((o) => isAfterReset(o, resetIso));
+      const cleanLocal = toArraySafe(localArr).map(enrichOrderRecord).filter((o) => isAfterReset(o, resetIso));
       const merged = new Map();
-      remoteArr.forEach((o) => merged.set(o.invoice, o));
-      localArr.forEach((local) => {
-        const existing = merged.get(local.invoice);
+      remoteArr.forEach((o) => merged.set(getOrderKey(o), o));
+      cleanLocal.forEach((local) => {
+        const key = getOrderKey(local);
+        const existing = merged.get(key);
         if (!existing) {
-          merged.set(local.invoice, local);
+          merged.set(key, local);
         } else if (existing.dueSettled || local.dueSettled) {
-          merged.set(local.invoice, {
+          const total = Math.max(existing.total, local.total);
+          merged.set(key, {
             ...existing,
             ...local,
-            paid: Math.max(existing.paid, local.paid),
+            total,
+            paid: total,
             due: 0,
             dueSettled: true,
             deliveryType: "Cash Delivery"
           });
         } else {
-          merged.set(local.invoice, local);
+          merged.set(key, local);
         }
       });
-      return Array.from(merged.values()).sort((a, b) => a.invoice - b.invoice);
+      return Array.from(merged.values()).sort((a, b) => {
+        const ta = Date.parse(a.createdAt) || 0;
+        const tb = Date.parse(b.createdAt) || 0;
+        return ta !== tb ? ta - tb : a.invoice - b.invoice;
+      });
     }
 
     function mergeKitchenOrders(localList, remoteRaw) {
@@ -1838,16 +1891,23 @@
       showToast("নতুন পিন সফলভাবে সংরক্ষণ করা হয়েছে!", "success");
     };
 
-    function syncOrderIntoArchive(orderRecord) {
-      const normalized = enrichOrderRecord(orderRecord);
-      const idx = archiveSales.findIndex((a) => String(a.invoice) === String(normalized.invoice));
-      if (idx >= 0) {
-        archiveSales[idx] = { ...archiveSales[idx], ...normalized };
-      } else {
-        archiveSales.push(normalized);
+    function upsertOrdersIntoArchive(orderList) {
+      let changed = false;
+      toArraySafe(orderList).forEach((ord) => {
+        const normalized = enrichOrderRecord(ord);
+        const key = getOrderKey(normalized);
+        const idx = archiveSales.findIndex((a) => getOrderKey(a) === key);
+        if (idx >= 0) {
+          archiveSales[idx] = { ...archiveSales[idx], ...normalized };
+        } else {
+          archiveSales.push(normalized);
+        }
+        changed = true;
+      });
+      if (changed) {
+        localStorage.setItem("pos_archive_sales", JSON.stringify(archiveSales));
+        dbWrite("archiveSales", archiveSales);
       }
-      localStorage.setItem("pos_archive_sales", JSON.stringify(archiveSales));
-      dbWrite("archiveSales", archiveSales);
     }
 
     function persistProducts() {
@@ -1861,11 +1921,11 @@
       sales = sales.map(enrichOrderRecord);
       localStorage.setItem("pos_sales", JSON.stringify(sales));
       dbWrite("orders", sales);
-      sales.forEach(syncOrderIntoArchive);
+      upsertOrdersIntoArchive(sales);
     }
 
     function persistDueOrders(nextDue = dueOrders) {
-      dueOrders = nextDue;
+      dueOrders = nextDue.map(enrichOrderRecord);
       localStorage.setItem("pos_due_orders", JSON.stringify(dueOrders));
       dbWrite("dueOrders", dueOrders);
     }
@@ -1877,30 +1937,56 @@
     }
 
     async function hydrateFromFirebase() {
-      const [remoteQr, remoteProducts, remotePin, remoteOrders, remoteArchive, remoteDue, remoteSeq, remoteKitchen] = await Promise.all([
-        dbRead("paymentQr"),
-        dbRead("products"),
-        dbRead("adminPin"),
-        dbRead("orders"),
-        dbRead("archiveSales"),
-        dbRead("dueOrders"),
-        dbRead("invoiceSeq"),
-        dbRead("kitchenOrders")
+      const [
+        qrRes,
+        prodRes,
+        pinRes,
+        ordersRes,
+        archiveRes,
+        dueRes,
+        seqRes,
+        kitchenRes,
+        sessResetRes,
+        archResetRes
+      ] = await Promise.all([
+        dbReadStatus("paymentQr"),
+        dbReadStatus("products"),
+        dbReadStatus("adminPin"),
+        dbReadStatus("orders"),
+        dbReadStatus("archiveSales"),
+        dbReadStatus("dueOrders"),
+        dbReadStatus("invoiceSeq"),
+        dbReadStatus("kitchenOrders"),
+        dbReadStatus("sessionResetAt"),
+        dbReadStatus("archiveResetAt")
       ]);
 
-      let anySuccess = false;
-      if (remoteQr && typeof remoteQr === "object") {
-        anySuccess = true;
+      const anySuccess = [qrRes, prodRes, pinRes, ordersRes, archiveRes, dueRes, seqRes, kitchenRes].some((r) => r.ok);
+
+      if (sessResetRes.ok && typeof sessResetRes.data === "string" && sessResetRes.data) {
+        if (!sessionResetAt || Date.parse(sessResetRes.data) > Date.parse(sessionResetAt)) {
+          sessionResetAt = sessResetRes.data;
+          localStorage.setItem("pos_session_reset_at", sessionResetAt);
+        }
+      }
+
+      if (archResetRes.ok && typeof archResetRes.data === "string" && archResetRes.data) {
+        if (!archiveResetAt || Date.parse(archResetRes.data) > Date.parse(archiveResetAt)) {
+          archiveResetAt = archResetRes.data;
+          localStorage.setItem("pos_archive_reset_at", archiveResetAt);
+        }
+      }
+
+      if (qrRes.ok && qrRes.data && typeof qrRes.data === "object") {
         paymentQr = {
-          bkash: typeof remoteQr.bkash === "string" ? remoteQr.bkash : paymentQr.bkash,
-          nagad: typeof remoteQr.nagad === "string" ? remoteQr.nagad : paymentQr.nagad
+          bkash: typeof qrRes.data.bkash === "string" ? qrRes.data.bkash : paymentQr.bkash,
+          nagad: typeof qrRes.data.nagad === "string" ? qrRes.data.nagad : paymentQr.nagad
         };
         localStorage.setItem("pos_payment_qr", JSON.stringify(paymentQr));
       }
 
-      if (remoteProducts) {
-        anySuccess = true;
-        let normalized = normalizeProducts(remoteProducts);
+      if (prodRes.ok && prodRes.data) {
+        let normalized = normalizeProducts(prodRes.data);
         if (!localStorage.getItem("pos_menu_v3_remote_synced")) {
           const migrated = applyMenuUpdateV3(normalized);
           normalized = migrated.products;
@@ -1914,48 +2000,65 @@
         }
       }
 
-      if (typeof remotePin === "string" && remotePin.trim().length >= 4) {
-        anySuccess = true;
-        adminPin = remotePin.trim();
+      if (pinRes.ok && typeof pinRes.data === "string" && pinRes.data.trim().length >= 4) {
+        adminPin = pinRes.data.trim();
         localStorage.setItem("pos_admin_pin", adminPin);
       }
 
-      if (Array.isArray(remoteOrders)) {
-        anySuccess = true;
-        sales = mergeOrdersByInvoice(sales, remoteOrders);
+      if (ordersRes.ok) {
+        if (ordersRes.data === null) {
+          sales = sessionResetAt ? [] : sales.filter((o) => isAfterReset(o, sessionResetAt));
+        } else {
+          sales = mergeOrdersByKey(sales, ordersRes.data, sessionResetAt);
+        }
         localStorage.setItem("pos_sales", JSON.stringify(sales));
       }
 
-      if (Array.isArray(remoteArchive)) {
-        anySuccess = true;
-        archiveSales = mergeOrdersByInvoice(archiveSales, remoteArchive);
+      if (archiveRes.ok) {
+        if (archiveRes.data === null) {
+          archiveSales = archiveResetAt ? [] : archiveSales.filter((o) => isAfterReset(o, archiveResetAt));
+        } else {
+          archiveSales = mergeOrdersByKey(archiveSales, archiveRes.data, archiveResetAt);
+        }
         localStorage.setItem("pos_archive_sales", JSON.stringify(archiveSales));
       }
 
-      if (Array.isArray(remoteDue)) {
-        anySuccess = true;
-        dueOrders = remoteDue.filter(Boolean).map(enrichOrderRecord);
+      if (dueRes.ok) {
+        if (dueRes.data === null) {
+          dueOrders = [];
+        } else {
+          dueOrders = toArraySafe(dueRes.data)
+            .map(enrichOrderRecord)
+            .filter((o) => !o.dueSettled && (Number(o.due) || 0) > 0 && isAfterReset(o, sessionResetAt));
+        }
         localStorage.setItem("pos_due_orders", JSON.stringify(dueOrders));
         updateDueBadge();
       }
 
-      if (typeof remoteSeq === "number" && remoteSeq >= 1001) {
-        anySuccess = true;
-        invoiceSeq = Math.max(invoiceSeq, remoteSeq);
+      if (seqRes.ok && typeof seqRes.data === "number" && seqRes.data >= 1001) {
+        if (sales.length === 0) {
+          invoiceSeq = seqRes.data;
+        } else {
+          invoiceSeq = Math.max(invoiceSeq, seqRes.data);
+        }
         localStorage.setItem("pos_invoice_seq", String(invoiceSeq));
       }
 
-      if (Array.isArray(remoteKitchen)) {
-        anySuccess = true;
-        kitchenOrders = remoteKitchen.filter(Boolean);
+      if (kitchenRes.ok) {
+        if (kitchenRes.data === null) {
+          kitchenOrders = [];
+        } else {
+          kitchenOrders = toArraySafe(kitchenRes.data);
+        }
         localStorage.setItem("pos_kitchen_orders", JSON.stringify(kitchenOrders));
-      } else if (anySuccess && remoteKitchen === null) {
-        kitchenOrders = [];
-        localStorage.setItem("pos_kitchen_orders", "[]");
       }
 
       if (anySuccess) setSyncBadge("🔥 Firebase Live");
       else if (!navigator.onLine) setSyncBadge("💾 লোকাল (অফলাইন)");
+
+      if (document.getElementById("reportModal")?.classList.contains("open")) {
+        renderReportModalBody();
+      }
     }
 
     window.onDiscountChange = function () {
@@ -2377,8 +2480,38 @@
 
       isSubmittingOrder = true;
       try {
-        const remoteSeq = await dbRead("invoiceSeq");
-        const assignedInvoice = typeof remoteSeq === "number" && remoteSeq >= 1001 ? Math.max(invoiceSeq, remoteSeq) : invoiceSeq;
+        const [seqRes, ordRes, archRes, sessRes, archResetRes] = await Promise.all([
+          dbReadStatus("invoiceSeq"),
+          dbReadStatus("orders"),
+          dbReadStatus("archiveSales"),
+          dbReadStatus("sessionResetAt"),
+          dbReadStatus("archiveResetAt")
+        ]);
+
+        if (sessRes.ok && typeof sessRes.data === "string" && sessRes.data) {
+          if (!sessionResetAt || Date.parse(sessRes.data) > Date.parse(sessionResetAt)) {
+            sessionResetAt = sessRes.data;
+            localStorage.setItem("pos_session_reset_at", sessionResetAt);
+          }
+        }
+        if (archResetRes.ok && typeof archResetRes.data === "string" && archResetRes.data) {
+          if (!archiveResetAt || Date.parse(archResetRes.data) > Date.parse(archiveResetAt)) {
+            archiveResetAt = archResetRes.data;
+            localStorage.setItem("pos_archive_reset_at", archiveResetAt);
+          }
+        }
+        if (ordRes.ok) {
+          sales = ordRes.data === null ? (sessionResetAt ? [] : sales) : mergeOrdersByKey(sales, ordRes.data, sessionResetAt);
+        }
+        if (archRes.ok) {
+          archiveSales = archRes.data === null ? (archiveResetAt ? [] : archiveSales) : mergeOrdersByKey(archiveSales, archRes.data, archiveResetAt);
+        }
+
+        const remoteSeq = seqRes.ok ? seqRes.data : null;
+        const assignedInvoice =
+          typeof remoteSeq === "number" && remoteSeq >= 1001
+            ? (sales.length === 0 ? remoteSeq : Math.max(invoiceSeq, remoteSeq))
+            : invoiceSeq;
 
         for (const [idStr, qty] of entries) {
           const prod = products.find((p) => p.id === Number(idStr));
@@ -2391,8 +2524,9 @@
         const customerLabel = customer || "নগদ কাস্টমার";
         const deliveryLabel = isDue ? "Due Delivery" : "Cash Delivery";
 
-        const orderRecord = {
+        const orderRecord = enrichOrderRecord({
           invoice: assignedInvoice,
+          orderKey: nowIso + "#" + assignedInvoice,
           date: displayDate,
           createdAt: nowIso,
           year: ym.year,
@@ -2405,8 +2539,9 @@
           total,
           paid: safePaid,
           due: dueAmount,
+          dueSettled: false,
           items
-        };
+        });
 
         const kitchenTicket = {
           invoice: assignedInvoice,
@@ -2487,34 +2622,45 @@
     window.settleDue = function (index) {
       const target = dueOrders[index];
       if (!target) return;
-      const saleMatch = sales.find((s) => String(s.invoice) === String(target.invoice));
+      const targetKey = getOrderKey(target);
+
+      const saleMatch =
+        sales.find((s) => getOrderKey(s) === targetKey) ||
+        [...sales].reverse().find((s) => String(s.invoice) === String(target.invoice));
       if (saleMatch) {
         saleMatch.paid = Number(saleMatch.total) || 0;
         saleMatch.due = 0;
         saleMatch.deliveryType = "Cash Delivery";
         saleMatch.dueSettled = true;
       }
-      const archiveMatch = archiveSales.find((a) => String(a.invoice) === String(target.invoice));
+
+      const archiveMatch =
+        archiveSales.find((a) => getOrderKey(a) === targetKey) ||
+        [...archiveSales].reverse().find((a) => String(a.invoice) === String(target.invoice));
       if (archiveMatch) {
         archiveMatch.paid = Number(archiveMatch.total) || 0;
         archiveMatch.due = 0;
         archiveMatch.deliveryType = "Cash Delivery";
         archiveMatch.dueSettled = true;
       }
+
       dueOrders.splice(index, 1);
       persistDueOrders();
       persistSales();
+      if (!saleMatch && archiveMatch) {
+        localStorage.setItem("pos_archive_sales", JSON.stringify(archiveSales));
+        dbWrite("archiveSales", archiveSales);
+      }
+      updateDueBadge();
       openDueModal();
       showToast(`#${target.invoice} বাকি পরিশোধ সম্পন্ন!`, "success");
     };
 
     function summarizeOrders(list) {
-      const totalSales = list.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-      const totalDue = list.reduce((sum, s) => sum + (Number(s.due) || 0), 0);
-      const cashReceived = list.reduce((sum, s) => {
-        if (s.paid !== undefined && s.paid !== null && !Number.isNaN(Number(s.paid))) return sum + Number(s.paid);
-        return sum + Math.max(0, (Number(s.total) || 0) - (Number(s.due) || 0));
-      }, 0);
+      const normalizedList = toArraySafe(list).map(enrichOrderRecord);
+      const totalSales = normalizedList.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+      const totalDue = normalizedList.reduce((sum, s) => sum + (Number(s.due) || 0), 0);
+      const cashReceived = normalizedList.reduce((sum, s) => sum + (Number(s.paid) || 0), 0);
       return { totalSales, cashReceived, totalDue };
     }
 
@@ -2533,9 +2679,12 @@
       if (!(await openConfirm("চলমান হিসাব রিসেট", "আপনি কি পুরো মাস ও বছরের 'চলমান হিসাব' স্থায়ীভাবে মুছে ফেলতে চান?", "এগিয়ে যান"))) return;
       if (!(await openConfirm("চূড়ান্ত সতর্কতা", "এটি মুছে গেলে আগের মাস/বছরের হিসাব আর ফেরত পাওয়া যাবে না। নিশ্চিতভাবে রিসেট করবেন?", "হ্যাঁ, স্থায়ীভাবে মুছুন"))) return;
       archiveSales = [];
+      archiveResetAt = new Date().toISOString();
       selectedArchiveYear = "ALL";
       selectedArchiveMonth = "ALL";
       localStorage.removeItem("pos_archive_sales");
+      localStorage.setItem("pos_archive_reset_at", archiveResetAt);
+      dbWrite("archiveResetAt", archiveResetAt);
       dbWrite("archiveSales", []);
       renderArchiveSummaryBlock();
       showToast("চলমান হিসাব স্থায়ীভাবে রিসেট করা হয়েছে।", "success");
@@ -2544,13 +2693,13 @@
     function renderArchiveSummaryBlock() {
       const container = document.getElementById("archiveSummaryContainer");
       if (!container) return;
-      const years = Array.from(new Set(archiveSales.map((o) => o.year).filter(Boolean))).sort().reverse();
+      const years = Array.from(new Set(archiveSales.map((o) => String(o.year || "")).filter(Boolean))).sort().reverse();
       if (years.length > 0 && selectedArchiveYear !== "ALL" && !years.includes(selectedArchiveYear)) {
         selectedArchiveYear = "ALL";
       }
       const filtered = archiveSales.filter((o) => {
-        const yearOk = selectedArchiveYear === "ALL" || o.year === selectedArchiveYear;
-        const monthOk = selectedArchiveMonth === "ALL" || o.month === selectedArchiveMonth;
+        const yearOk = selectedArchiveYear === "ALL" || String(o.year || "") === selectedArchiveYear;
+        const monthOk = selectedArchiveMonth === "ALL" || String(o.month || "").padStart(2, "0") === selectedArchiveMonth;
         return yearOk && monthOk;
       });
       const stats = summarizeOrders(filtered);
@@ -2585,8 +2734,9 @@
         </div>`;
     }
 
-    window.openReportModal = function () {
+    function renderReportModalBody() {
       const body = document.getElementById("reportModalBody");
+      if (!body) return;
       const { totalSales, cashReceived, totalDue } = summarizeOrders(sales);
       const listHtml =
         sales.length === 0
@@ -2619,7 +2769,12 @@
         ${listHtml}
         <div id="archiveSummaryContainer"></div>`;
       renderArchiveSummaryBlock();
+    }
+
+    window.openReportModal = function () {
+      renderReportModalBody();
       document.getElementById("reportModal").classList.add("open");
+      hydrateFromFirebase();
     };
 
     window.clearReports = async function () {
@@ -2630,6 +2785,10 @@
         const clean = sanitizeImageUrl(p.image);
         if (clean) savedImages[p.id] = clean;
       });
+      sessionResetAt = new Date().toISOString();
+      localStorage.setItem("pos_session_reset_at", sessionResetAt);
+      dbWrite("sessionResetAt", sessionResetAt);
+
       localStorage.removeItem("pos_sales");
       localStorage.removeItem("pos_due_orders");
       localStorage.removeItem("pos_stock");
@@ -2649,9 +2808,11 @@
       localStorage.setItem("pos_sales", JSON.stringify([]));
       dbWrite("orders", []);
       persistDueOrders([]);
+      updateDueBadge();
       persistInvoiceSeq(1001);
       renderProducts();
-      openReportModal();
+      renderReportModalBody();
+      document.getElementById("reportModal").classList.add("open");
       showToast("বর্তমান রিপোর্ট ও স্টক রিসেট করা হয়েছে।", "success");
     };
 
