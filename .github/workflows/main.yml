@@ -323,10 +323,111 @@ jobs:
           EOF_MIPMAPS
           fi
 
-      - name: Configure POS Android Permissions & Theme
+      - name: Configure POS Native Print Bridge, Permissions & Theme
         run: |
           node --input-type=commonjs << 'EOF_POS_CFG'
           const fs = require("fs");
+          const path = require("path");
+
+          function findMainActivity(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                const found = findMainActivity(full);
+                if (found) return found;
+              } else if (entry.name === "MainActivity.java") {
+                return full;
+              }
+            }
+            return null;
+          }
+
+          const javaRoot = "android/app/src/main/java";
+          const mainActPath = findMainActivity(javaRoot);
+          if (!mainActPath) {
+            throw new Error("MainActivity.java not found under " + javaRoot);
+          }
+          const origMain = fs.readFileSync(mainActPath, "utf8");
+          const pkgMatch = origMain.match(/package\s+([^;]+);/);
+          const pkgName = pkgMatch ? pkgMatch[1].trim() : "com.tastypasty.pos";
+
+          const mainActivityJava = `package ${pkgName};
+
+          import android.content.Context;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.print.PrintAttributes;
+          import android.print.PrintDocumentAdapter;
+          import android.print.PrintManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private boolean bridgeConfigured = false;
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  configureWebViewBridge();
+              }
+
+              @Override
+              public void onStart() {
+                  super.onStart();
+                  configureWebViewBridge();
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  configureWebViewBridge();
+              }
+
+              private void configureWebViewBridge() {
+                  if (bridgeConfigured) return;
+                  try {
+                      if (getBridge() != null && getBridge().getWebView() != null) {
+                          WebView webView = getBridge().getWebView();
+                          WebSettings settings = webView.getSettings();
+                          settings.setDomStorageEnabled(true);
+                          settings.setJavaScriptEnabled(true);
+                          settings.setAllowFileAccess(true);
+                          settings.setAllowContentAccess(true);
+                          webView.addJavascriptInterface(new PosBridge(), "AndroidBridge");
+                          bridgeConfigured = true;
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              public class PosBridge {
+                  @JavascriptInterface
+                  public String isNativeBridge() {
+                      return "1";
+                  }
+
+                  @JavascriptInterface
+                  public void printPage() {
+                      runOnUiThread(() -> {
+                          try {
+                              if (getBridge() == null || getBridge().getWebView() == null) return;
+                              WebView webView = getBridge().getWebView();
+                              PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                              if (printManager == null) return;
+                              String jobName = "Tasty POS Memo " + System.currentTimeMillis();
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                                  PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(jobName);
+                                  printManager.print(jobName, adapter, new PrintAttributes.Builder().build());
+                              }
+                          } catch (Exception ignored) {}
+                      });
+                  }
+              }
+          }
+          `;
+          fs.writeFileSync(mainActPath, mainActivityJava, "utf8");
+
           const manifestPath = "android/app/src/main/AndroidManifest.xml";
           if (fs.existsSync(manifestPath)) {
             let manifest = fs.readFileSync(manifestPath, "utf8");
@@ -349,6 +450,7 @@ jobs:
               fs.writeFileSync(stylesPath, styles, "utf8");
             }
           }
+          console.log("Configured POS Native Print Bridge for package:", pkgName);
           EOF_POS_CFG
 
       - name: Build POS Debug APK
