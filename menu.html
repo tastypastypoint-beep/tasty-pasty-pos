@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tasty &amp; Pasty Point — টেবিল মেনু ও অর্ডার</title>
+  <meta name="theme-color" content="#ad1457" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #ad1457;
+      --primary-hover: #880e4f;
+      --primary-soft: #fdf2f6;
+      --bg: #faf8f7;
+      --surface: #ffffff;
+      --text: #1c1917;
+      --muted: #57534e;
+      --border: #e7e5e4;
+      --success: #047857;
+      --success-soft: #ecfdf5;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --warning: #b45309;
+      --warning-soft: #fffbeb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Hind Siliguri", Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 92px;
+      line-height: 1.45;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .table-select-btn {
+      min-height: 36px;
+      padding: 4px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .table-select-btn:active {
+      background: #fce7f0;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .intro-strip {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+    }
+
+    .intro-title {
+      font-size: 1.28rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .intro-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .search-row {
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (min-width: 680px) {
+      .menu-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .menu-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .item-card.out {
+      opacity: 0.62;
+    }
+
+    .item-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #f5f0ee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .item-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .item-thumb-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #f8edf1 0%, #f5efe6 100%);
+      color: #a85572;
+    }
+
+    .item-body {
+      padding: 10px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .item-name {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .item-meta-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .item-price {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .item-stock {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .item-stock.low {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .item-action {
+      margin-top: 4px;
+    }
+
+    .add-btn {
+      width: 100%;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .add-btn:active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .add-btn:disabled {
+      border-color: var(--border);
+      background: #f5f5f4;
+      color: #a8a29e;
+      cursor: not-allowed;
+    }
+
+    .qty-stepper {
+      display: grid;
+      grid-template-columns: 38px 1fr 38px;
+      align-items: center;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      overflow: hidden;
+      min-height: 40px;
+    }
+
+    .qty-btn {
+      height: 100%;
+      min-height: 38px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .qty-btn:disabled {
+      background: #d6d3d1;
+      cursor: not-allowed;
+    }
+
+    .qty-val {
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .state-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .state-box h2 {
+      font-size: 1.08rem;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .retry-btn {
+      margin-top: 12px;
+      min-height: 42px;
+      padding: 0 20px;
+      border-radius: 8px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Active Order Tracker */
+    .tracker-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .tracker-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tracker-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tracker-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tracker-status-text {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .tracker-status-text.new {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .tracker-status-text.accepted,
+    .tracker-status-text.preparing {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .tracker-status-text.ready,
+    .tracker-status-text.served {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .tracker-status-text.rejected {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .tracker-items {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tracker-item-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tracker-total-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tracker-actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ghost {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    /* Sticky Bottom Cart Bar (compact <= 68px) */
+    .cart-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+      transform: translateY(110%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+    }
+
+    .cart-bar.visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .cart-bar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cart-bar-summary {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .cart-bar-count {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .cart-bar-total {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .cart-bar-btn {
+      min-height: 44px;
+      padding: 0 22px;
+      border-radius: 10px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Modal / Bottom Sheet */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(28, 25, 23, 0.48);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 680px) {
+      .sheet-backdrop.open {
+        align-items: center;
+        padding: 20px;
+      }
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      background: var(--surface);
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 680px) {
+      .sheet {
+        border-radius: 16px;
+      }
+    }
+
+    .sheet-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sheet-title {
+      font-size: 1.06rem;
+      font-weight: 700;
+    }
+
+    .sheet-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .sheet-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cart-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cart-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .cart-row-name {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .cart-row-price {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .cart-row-stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .cart-row-stepper button {
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: #f5f5f4;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .cart-row-stepper span {
+      min-width: 28px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .cart-row-sub {
+      font-size: 0.92rem;
+      font-weight: 700;
+      min-width: 58px;
+      text-align: right;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .form-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.94rem;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--primary);
+    }
+
+    .sheet-total-box {
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .sheet-error {
+      color: var(--danger);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .sheet-footer {
+      padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-submit {
+      flex: 1;
+      min-height: 46px;
+      border-radius: 10px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .table-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .table-opt-btn {
+      min-height: 46px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .table-opt-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: #1c1917;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      max-width: calc(100% - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .shop-footer {
+      max-width: 960px;
+      margin: 24px auto 0;
+      padding: 14px 16px 0;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">Tasty &amp; Pasty Point</div>
+      <button type="button" class="table-select-btn" id="tableBtn" onclick="openTableSheet()">টেবিল নির্বাচন</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="trackerHost"></section>
+
+    <div class="intro-strip">
+      <h1 class="intro-title">মেনু থেকে পছন্দ করুন</h1>
+      <div class="intro-meta" id="menuMeta">SR Office Puthia, Rajshahi · ফোন: ০১৩১৬০৮০৯৬০</div>
+    </div>
+
+    <div class="search-row">
+      <input type="search" id="searchInput" class="search-input" placeholder="খাবারের নাম লিখে খুঁজুন..." oninput="renderMenu()" />
+    </div>
+
+    <section id="menuHost">
+      <div class="state-box">
+        <h2>মেনু লোড হচ্ছে...</h2>
+        <p>অনুগ্রহ করে একটু অপেক্ষা করুন।</p>
+      </div>
+    </section>
+
+    <footer class="shop-footer">
+      Tasty &amp; Pasty Point · SR Office Puthia, Rajshahi · ০১৩১৬০৮০৯৬০
+    </footer>
+  </main>
+
+  <div class="cart-bar" id="cartBar">
+    <div class="cart-bar-inner">
+      <div class="cart-bar-summary">
+        <span class="cart-bar-count tabular" id="cartBarCount">0 টি পণ্য</span>
+        <span class="cart-bar-total tabular" id="cartBarTotal">৳ 0</span>
+      </div>
+      <button type="button" class="cart-bar-btn" onclick="openCartSheet()">অর্ডার দেখুন</button>
+    </div>
+  </div>
+
+  <!-- Cart & Confirm Sheet -->
+  <div class="sheet-backdrop" id="cartSheet" onclick="if(event.target===this) closeSheet('cartSheet')">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-title" id="cartSheetTitle">আপনার অর্ডার</div>
+        <button type="button" class="sheet-close" onclick="closeSheet('cartSheet')">×</button>
+      </div>
+      <div class="sheet-body" id="cartSheetBody"></div>
+      <div class="sheet-footer">
+        <button type="button" class="btn-submit" id="submitOrderBtn" onclick="submitTableOrder()">অর্ডার কনফার্ম করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Picker Sheet -->
+  <div class="sheet-backdrop" id="tableSheet" onclick="if(event.target===this) closeSheet('tableSheet')">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-title">আপনার টেবিল নম্বর নির্বাচন করুন</div>
+        <button type="button" class="sheet-close" onclick="closeSheet('tableSheet')">×</button>
+      </div>
+      <div class="sheet-body">
+        <div class="table-grid" id="tableGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastEl" role="status"></div>
+
+  <script>
+    const FIREBASE_DB_URL = "https://tasty-pasty-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const ROOT_PATH = "tastyPastyPoint";
+    const ACTIVE_ORDER_KEY = "tpp_qr_active_order_id";
+
+    const params = new URLSearchParams(window.location.search);
+    const paramTable = Number(params.get("table") || params.get("t") || 0);
+    let tableNo = paramTable >= 1 && paramTable <= 65 ? Math.floor(paramTable) : Number(localStorage.getItem("tpp_qr_table_no") || 0);
+
+    let products = [];
+    let cart = {};
+    let isLoading = true;
+    let loadError = "";
+    let isSubmitting = false;
+    let activeOrderId = localStorage.getItem(ACTIVE_ORDER_KEY) || "";
+    let activeOrder = null;
+    let toastTimer = null;
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function toArraySafe(raw) {
+      if (Array.isArray(raw)) return raw.filter(Boolean);
+      if (raw && typeof raw === "object") return Object.values(raw).filter(Boolean);
+      return [];
+    }
+
+    function sanitizeImageUrl(url) {
+      if (typeof url !== "string") return "";
+      const t = url.trim();
+      if (!t) return "";
+      if (t.startsWith("data:image/") || t.startsWith("https://") || t.startsWith("http://") || t.startsWith("./") || t.startsWith("/")) {
+        return t;
+      }
+      return "";
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastEl");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function updateTableButton() {
+      const btn = document.getElementById("tableBtn");
+      if (btn) {
+        btn.textContent = tableNo > 0 ? `টেবিল ${tableNo}` : "টেবিল নির্বাচন";
+      }
+    }
+
+    window.openTableSheet = function () {
+      const grid = document.getElementById("tableGrid");
+      if (grid) {
+        let html = "";
+        for (let i = 1; i <= 65; i++) {
+          html += `<button type="button" class="table-opt-btn ${tableNo === i ? "active" : ""}" onclick="selectTable(${i})">${i}</button>`;
+        }
+        grid.innerHTML = html;
+      }
+      document.getElementById("tableSheet")?.classList.add("open");
+    };
+
+    window.selectTable = function (n) {
+      tableNo = n;
+      localStorage.setItem("tpp_qr_table_no", String(n));
+      updateTableButton();
+      closeSheet("tableSheet");
+      showToast(`টেবিল ${n} নির্বাচন করা হয়েছে`);
+    };
+
+    window.closeSheet = function (id) {
+      document.getElementById(id)?.classList.remove("open");
+    };
+
+    function getCartStats() {
+      let count = 0;
+      let total = 0;
+      const items = [];
+      for (const [idStr, qtyRaw] of Object.entries(cart)) {
+        const qty = Number(qtyRaw) || 0;
+        if (qty <= 0) continue;
+        const prod = products.find((p) => Number(p.id) === Number(idStr));
+        if (!prod) continue;
+        const price = Number(prod.price) || 0;
+        const subtotal = price * qty;
+        count += qty;
+        total += subtotal;
+        items.push({ id: prod.id, name: prod.name, price, qty, subtotal });
+      }
+      return { count, total, items };
+    }
+
+    function updateCartBar() {
+      const bar = document.getElementById("cartBar");
+      const stats = getCartStats();
+      if (!bar) return;
+      document.getElementById("cartBarCount").textContent = `${stats.count} টি পণ্য`;
+      document.getElementById("cartBarTotal").textContent = `৳ ${stats.total}`;
+      if (stats.count > 0) {
+        bar.classList.add("visible");
+      } else {
+        bar.classList.remove("visible");
+      }
+    }
+
+    window.changeQty = function (prodId, delta) {
+      const prod = products.find((p) => Number(p.id) === Number(prodId));
+      if (!prod) return;
+      const stock = Math.max(0, Number(prod.stock) || 0);
+      const cur = Number(cart[prodId] || 0);
+      const next = cur + delta;
+      if (next <= 0) {
+        delete cart[prodId];
+      } else if (stock > 0 && next > stock) {
+        showToast(`সর্বোচ্চ ${stock} পিস স্টকে আছে`);
+        cart[prodId] = stock;
+      } else {
+        cart[prodId] = next;
+      }
+      updateCartBar();
+      renderMenu();
+      if (document.getElementById("cartSheet")?.classList.contains("open")) {
+        renderCartSheet();
+      }
+    };
+
+    const FALLBACK_SVG = `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>`;
+
+    window.renderMenu = function () {
+      const host = document.getElementById("menuHost");
+      if (!host) return;
+
+      if (isLoading && products.length === 0) {
+        host.innerHTML = `<div class="state-box"><h2>মেনু লোড হচ্ছে...</h2><p>অনুগ্রহ করে একটু অপেক্ষা করুন।</p></div>`;
+        return;
+      }
+
+      if (loadError && products.length === 0) {
+        host.innerHTML = `
+          <div class="state-box">
+            <h2>মেনু লোড করা যায়নি</h2>
+            <p>${escapeHtml(loadError)}</p>
+            <button type="button" class="retry-btn" onclick="loadProducts()">আবার চেষ্টা করুন</button>
+          </div>`;
+        return;
+      }
+
+      const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+      const filtered = products.filter((p) => !q || String(p.name || "").toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        host.innerHTML = `<div class="state-box"><h2>কোনো খাবার পাওয়া যায়নি</h2><p>অন্য নাম দিয়ে খুঁজে দেখুন।</p></div>`;
+        return;
+      }
+
+      const cards = filtered
+        .map((p) => {
+          const stock = Math.max(0, Number(p.stock) || 0);
+          const inCart = Number(cart[p.id] || 0);
+          const imgUrl = sanitizeImageUrl(p.image);
+          const out = stock <= 0;
+          const stockText = out ? "স্টক শেষ" : stock <= 3 ? `স্টক: ${stock}` : `আছে: ${stock}`;
+          const imgHtml = imgUrl
+            ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.name)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div class="item-thumb-fallback" style="display:none;">${FALLBACK_SVG}</div>`
+            : `<div class="item-thumb-fallback">${FALLBACK_SVG}</div>`;
+
+          const actionHtml =
+            inCart > 0
+              ? `<div class="qty-stepper">
+                  <button type="button" class="qty-btn" onclick="changeQty(${p.id}, -1)" aria-label="কমান">−</button>
+                  <div class="qty-val tabular">${inCart}</div>
+                  <button type="button" class="qty-btn" onclick="changeQty(${p.id}, 1)" ${inCart >= stock ? "disabled" : ""} aria-label="বাড়ান">+</button>
+                </div>`
+              : `<button type="button" class="add-btn" onclick="changeQty(${p.id}, 1)" ${out ? "disabled" : ""}>${out ? "স্টক শেষ" : "+ যোগ করুন"}</button>`;
+
+          return `
+            <article class="item-card ${out ? "out" : ""}">
+              <div class="item-thumb">${imgHtml}</div>
+              <div class="item-body">
+                <div>
+                  <div class="item-name">${escapeHtml(p.name)}</div>
+                  <div class="item-meta-line">
+                    <span class="item-price tabular">৳ ${Number(p.price) || 0}</span>
+                    <span class="item-stock tabular ${stock <= 3 ? "low" : ""}">${stockText}</span>
+                  </div>
+                </div>
+                <div class="item-action">${actionHtml}</div>
+              </div>
+            </article>`;
+        })
+        .join("");
+
+      host.innerHTML = `<div class="menu-grid">${cards}</div>`;
+    };
+
+    function renderCartSheet() {
+      const stats = getCartStats();
+      const body = document.getElementById("cartSheetBody");
+      const title = document.getElementById("cartSheetTitle");
+      const submitBtn = document.getElementById("submitOrderBtn");
+      if (title) {
+        title.textContent = tableNo > 0 ? `টেবিল ${tableNo} · আপনার অর্ডার` : "আপনার অর্ডার";
+      }
+      if (!body) return;
+      if (stats.count === 0) {
+        closeSheet("cartSheet");
+        return;
+      }
+
+      const prevName = document.getElementById("custNameInput")?.value || localStorage.getItem("tpp_qr_cust_name") || "";
+      const prevPhone = document.getElementById("custPhoneInput")?.value || localStorage.getItem("tpp_qr_cust_phone") || "";
+      const prevNote = document.getElementById("custNoteInput")?.value || "";
+
+      const rowsHtml = stats.items
+        .map(
+          (it) => `
+          <div class="cart-row">
+            <div>
+              <div class="cart-row-name">${escapeHtml(it.name)}</div>
+              <div class="cart-row-price tabular">৳ ${it.price} × ${it.qty}</div>
+            </div>
+            <div class="cart-row-stepper">
+              <button type="button" onclick="changeQty(${it.id}, -1)">−</button>
+              <span class="tabular">${it.qty}</span>
+              <button type="button" onclick="changeQty(${it.id}, 1)">+</button>
+            </div>
+            <div class="cart-row-sub tabular">৳ ${it.subtotal}</div>
+          </div>`
+        )
+        .join("");
+
+      body.innerHTML = `
+        <div>${rowsHtml}</div>
+        <div class="sheet-total-box">
+          <span>মোট বিল</span>
+          <span class="tabular">৳ ${stats.total}</span>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="custNameInput">আপনার নাম (ঐচ্ছিক)</label>
+          <input id="custNameInput" type="text" class="form-input" placeholder="যেমন: রহিম" value="${escapeHtml(prevName)}" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="custPhoneInput">মোবাইল নম্বর (ঐচ্ছিক)</label>
+          <input id="custPhoneInput" type="tel" class="form-input" placeholder="যেমন: 017..." value="${escapeHtml(prevPhone)}" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="custNoteInput">বিশেষ নোট (ঐচ্ছিক)</label>
+          <input id="custNoteInput" type="text" class="form-input" placeholder="যেমন: ঝাল কম / চিনি কম" value="${escapeHtml(prevNote)}" />
+        </div>
+        <div class="sheet-error" id="orderErrorMsg"></div>
+      `;
+
+      if (submitBtn) {
+        submitBtn.disabled = isSubmitting;
+        submitBtn.textContent = isSubmitting ? "পাঠানো হচ্ছে..." : `অর্ডার কনফার্ম করুন · ৳ ${stats.total}`;
+      }
+    }
+
+    window.openCartSheet = function () {
+      const stats = getCartStats();
+      if (stats.count === 0) return;
+      renderCartSheet();
+      document.getElementById("cartSheet")?.classList.add("open");
+    };
+
+    window.submitTableOrder = async function () {
+      if (isSubmitting) return;
+      const errEl = document.getElementById("orderErrorMsg");
+      if (errEl) errEl.textContent = "";
+
+      if (tableNo <= 0) {
+        closeSheet("cartSheet");
+        openTableSheet();
+        showToast("আগে আপনার টেবিল নম্বর নির্বাচন করুন");
+        return;
+      }
+
+      const stats = getCartStats();
+      if (stats.count === 0) return;
+
+      const customerName = (document.getElementById("custNameInput")?.value || "").trim();
+      const customerPhone = (document.getElementById("custPhoneInput")?.value || "").trim();
+      const note = (document.getElementById("custNoteInput")?.value || "").trim();
+
+      if (customerName) localStorage.setItem("tpp_qr_cust_name", customerName);
+      if (customerPhone) localStorage.setItem("tpp_qr_cust_phone", customerPhone);
+
+      const orderId = "tbl_" + Date.now() + "_" + Math.floor(100 + Math.random() * 900);
+      const nowIso = new Date().toISOString();
+      const payload = {
+        id: orderId,
+        tableNo: tableNo,
+        customer: customerName || `টেবিল ${tableNo} কাস্টমার`,
+        phone: customerPhone,
+        note: note,
+        items: stats.items,
+        subtotal: stats.total,
+        total: stats.total,
+        status: "new",
+        invoice: null,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        displayDate: new Date().toLocaleString("bn-BD")
+      };
+
+      isSubmitting = true;
+      const btn = document.getElementById("submitOrderBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "অর্ডার পাঠানো হচ্ছে...";
+      }
+
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/tableOrders/${encodeURIComponent(orderId)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("সার্ভার এরর");
+        activeOrderId = orderId;
+        activeOrder = payload;
+        localStorage.setItem(ACTIVE_ORDER_KEY, orderId);
+        cart = {};
+        updateCartBar();
+        closeSheet("cartSheet");
+        renderTracker();
+        renderMenu();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        showToast("আপনার অর্ডার সফলভাবে পাঠানো হয়েছে!");
+      } catch (e) {
+        if (errEl) errEl.textContent = "ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।";
+      } finally {
+        isSubmitting = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = `অর্ডার কনফার্ম করুন · ৳ ${stats.total}`;
+        }
+      }
+    };
+
+    window.dismissActiveOrder = function () {
+      activeOrderId = "";
+      activeOrder = null;
+      localStorage.removeItem(ACTIVE_ORDER_KEY);
+      renderTracker();
+    };
+
+    function renderTracker() {
+      const host = document.getElementById("trackerHost");
+      if (!host) return;
+      if (!activeOrder) {
+        host.innerHTML = "";
+        return;
+      }
+
+      const st = activeOrder.status || "new";
+      let statusLabel = "অর্ডার পাঠানো হয়েছে — কাউন্টার কনফার্ম করছে...";
+      if (st === "accepted") {
+        statusLabel = activeOrder.invoice
+          ? `অর্ডার গৃহীত হয়েছে (মেমো #${activeOrder.invoice}) — বিল তৈরি ও কিচেনে পাঠানো হয়েছে।`
+          : "অর্ডার গৃহীত হয়েছে — কিচেনে পাঠানো হয়েছে।";
+      } else if (st === "preparing") {
+        statusLabel = "কিচেনে আপনার খাবার তৈরি হচ্ছে...";
+      } else if (st === "ready" || st === "served") {
+        statusLabel = "আপনার অর্ডার প্রস্তুত! ধন্যবাদ।";
+      } else if (st === "rejected") {
+        statusLabel = "দুঃখিত, এই অর্ডারটি বাতিল হয়েছে। দয়া করে কাউন্টারে যোগাযোগ করুন।";
+      }
+
+      const itemsHtml = (activeOrder.items || [])
+        .map(
+          (it) => `<div class="tracker-item-row"><span>${escapeHtml(it.name)} × ${it.qty}</span><span class="tabular">৳ ${it.subtotal}</span></div>`
+        )
+        .join("");
+
+      const dismissLabel = st === "ready" || st === "served" || st === "rejected" ? "নতুন অর্ডার করুন" : "হাইড করুন";
+
+      host.innerHTML = `
+        <div class="tracker-card">
+          <div class="tracker-head">
+            <div>
+              <div class="tracker-title">টেবিল ${escapeHtml(activeOrder.tableNo)} · আপনার চলমান অর্ডার</div>
+              <div class="tracker-sub">${escapeHtml(activeOrder.displayDate || "")}${activeOrder.invoice ? ` · মেমো #${activeOrder.invoice}` : ""}</div>
+            </div>
+          </div>
+          <div class="tracker-status-text ${escapeHtml(st)}">${escapeHtml(statusLabel)}</div>
+          <div class="tracker-items">${itemsHtml}</div>
+          <div class="tracker-total-row">
+            <span>মোট বিল</span>
+            <span class="tabular">৳ ${Number(activeOrder.total) || 0}</span>
+          </div>
+          <div class="tracker-actions">
+            <button type="button" class="btn-ghost" onclick="dismissActiveOrder()">${dismissLabel}</button>
+          </div>
+        </div>`;
+    }
+
+    async function loadProducts() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/products.json`, { cache: "no-store" });
+        if (!res.ok) throw new Error("মেনু পাওয়া যায়নি");
+        const data = await res.json();
+        products = toArraySafe(data)
+          .filter((p) => p && p.name)
+          .map((p) => ({
+            id: Number(p.id) || 0,
+            name: String(p.name),
+            price: Number(p.price) || 0,
+            stock: Math.max(0, Number(p.stock) || 0),
+            image: sanitizeImageUrl(p.image)
+          }));
+        loadError = "";
+      } catch (e) {
+        loadError = "ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।";
+      } finally {
+        isLoading = false;
+        renderMenu();
+        updateCartBar();
+      }
+    }
+
+    async function pollActiveOrder() {
+      if (!activeOrderId) return;
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/tableOrders/${encodeURIComponent(activeOrderId)}.json`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          activeOrder = data;
+          renderTracker();
+        }
+      } catch {}
+    }
+
+    updateTableButton();
+    renderMenu();
+    loadProducts();
+    pollActiveOrder();
+    setInterval(pollActiveOrder, 3500);
+    setInterval(loadProducts, 20000);
+  </script>
+</body>
+</html>
