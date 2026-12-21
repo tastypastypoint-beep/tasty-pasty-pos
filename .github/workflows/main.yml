@@ -364,6 +364,7 @@ jobs:
           import android.content.SharedPreferences;
           import android.content.pm.PackageManager;
           import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
           import android.graphics.Canvas;
           import android.graphics.Color;
           import android.graphics.Typeface;
@@ -375,6 +376,7 @@ jobs:
           import android.text.Layout;
           import android.text.StaticLayout;
           import android.text.TextPaint;
+          import android.util.Base64;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
@@ -550,7 +552,25 @@ jobs:
                   StaticLayout lTotal = makeLayout(totalLine, boldPaint, innerW, Layout.Alignment.ALIGN_NORMAL);
                   StaticLayout lFoot = makeLayout(footSb.toString(), subPaint, innerW, Layout.Alignment.ALIGN_CENTER);
 
-                  int totalH = 14 + lTitle.getHeight() + (subtitle.isEmpty() ? 0 : lSub.getHeight() + 2)
+                  Bitmap logoScaled = null;
+                  String logoB64 = data.optString("logoBase64", "");
+                  if (!logoB64.isEmpty()) {
+                      try {
+                          int commaIdx = logoB64.indexOf(',');
+                          if (commaIdx >= 0) logoB64 = logoB64.substring(commaIdx + 1);
+                          byte[] logoBytes = Base64.decode(logoB64, Base64.DEFAULT);
+                          Bitmap rawLogo = BitmapFactory.decodeByteArray(logoBytes, 0, logoBytes.length);
+                          if (rawLogo != null && rawLogo.getWidth() > 0 && rawLogo.getHeight() > 0) {
+                              int targetW = Math.min(200, innerW);
+                              int targetH = Math.max(1, (int) ((rawLogo.getHeight() * (float) targetW) / rawLogo.getWidth()));
+                              logoScaled = Bitmap.createScaledBitmap(rawLogo, targetW, targetH, true);
+                              if (logoScaled != rawLogo) rawLogo.recycle();
+                          }
+                      } catch (Exception ignored) {}
+                  }
+
+                  int logoBlockH = logoScaled != null ? logoScaled.getHeight() + 8 : 0;
+                  int totalH = 14 + logoBlockH + lTitle.getHeight() + (subtitle.isEmpty() ? 0 : lSub.getHeight() + 2)
                           + lBody.getHeight() + lTotal.getHeight() + 4 + lFoot.getHeight() + 36;
 
                   Bitmap bmp = Bitmap.createBitmap(w, Math.max(64, totalH), Bitmap.Config.ARGB_8888);
@@ -558,6 +578,13 @@ jobs:
                   canvas.drawColor(Color.WHITE);
 
                   float y = 10f;
+                  if (logoScaled != null) {
+                      float lx = (w - logoScaled.getWidth()) / 2f;
+                      canvas.drawBitmap(logoScaled, lx, y, null);
+                      y += logoScaled.getHeight() + 8f;
+                      logoScaled.recycle();
+                  }
+
                   canvas.save();
                   canvas.translate(pad, y);
                   lTitle.draw(canvas);
