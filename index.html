@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <style>
     :root {
       --primary: #d81b60;
@@ -1245,6 +1246,261 @@
         padding: 0 !important;
       }
     }
+
+    /* Table QR & 58mm Thermal Styles */
+    .qr-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 12px;
+      background: #f3f4f6;
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .qr-tab-btn {
+      min-height: 38px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #4b5563;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 4px 6px;
+    }
+
+    .qr-tab-btn.active {
+      background: #ffffff;
+      color: var(--primary-dark);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .torder-card {
+      background: #fff;
+      border: 1px solid #f3d1df;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .torder-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .torder-table-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #880e4f;
+    }
+
+    .torder-total {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .torder-meta {
+      font-size: 0.78rem;
+      color: #6b7280;
+      margin-bottom: 8px;
+    }
+
+    .torder-items {
+      background: #faf9f8;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      margin-bottom: 8px;
+    }
+
+    .torder-item-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 0;
+    }
+
+    .torder-note {
+      font-size: 0.8rem;
+      color: #92400e;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 6px;
+      padding: 5px 8px;
+      margin-bottom: 8px;
+    }
+
+    .torder-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .torder-actions .btn {
+      flex: 1;
+      min-height: 40px;
+      font-size: 0.84rem;
+    }
+
+    .qr-grid-wrap {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .qr-grid-wrap {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .qr-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .qr-card-table {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 6px;
+    }
+
+    .qr-card-svg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 6px;
+      width: 112px;
+      height: 112px;
+    }
+
+    .qr-card-svg img,
+    .qr-card-svg svg {
+      width: 112px;
+      height: 112px;
+      display: block;
+    }
+
+    .qr-card-btns {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .qr-card-btns button {
+      flex: 1;
+      min-height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: #1f2937;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .printer-setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 0.88rem;
+    }
+
+    .printer-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 6px;
+      font-size: 0.84rem;
+      background: #fff;
+    }
+
+    .printer-list-item.selected {
+      border-color: #059669;
+      background: #ecfdf5;
+    }
+
+    .qr-print-sheet {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 8px;
+    }
+
+    .qr-print-tile {
+      border: 1px dashed #6b7280;
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      background: #fff;
+      color: #111827;
+    }
+
+    .qr-print-tile .shop {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #ad1457;
+    }
+
+    .qr-print-tile .tbl {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 2px 0 4px;
+    }
+
+    .qr-print-tile img {
+      width: 120px;
+      height: 120px;
+      display: block;
+      margin: 0 auto 4px;
+    }
+
+    .qr-print-tile .hint {
+      font-size: 0.72rem;
+      color: #374151;
+    }
+
+    .receipt-58mm {
+      width: 54mm;
+      max-width: 54mm;
+      margin: 0 auto;
+      padding: 2mm 1mm;
+      color: #000;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    @media print {
+      body.print-qr-sheet #printOnlyArea {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      body.print-58mm #printOnlyArea {
+        max-width: 58mm !important;
+        width: 58mm !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    }
   </style>
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
@@ -1266,6 +1522,7 @@
         <button type="button" class="btn btn-amber" onclick="openDueModal()">📒 বাকি (<span id="dueCount">0</span>)</button>
         <button type="button" class="btn" onclick="openReportModal()">📊 রিপোর্ট</button>
         <button type="button" class="btn" onclick="openPaymentModal()">💳 পেমেন্ট</button>
+        <button type="button" class="btn" id="tableQrHeaderBtn" onclick="openTableQrModal()">📱 টেবিল QR (<span id="tableOrderCount">0</span>)</button>
       </div>
     </div>
   </header>
@@ -1481,7 +1738,8 @@
       </div>
       <div id="receiptModalBody" class="modal-body"></div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-primary" onclick="printCurrentReceipt()">🖨️ প্রিন্ট / PDF সেভ করুন</button>
+        <button type="button" class="btn btn-success" onclick="printThermal58Current()">🖨️ 58mm প্রিন্ট</button>
+        <button type="button" class="btn btn-primary" onclick="printCurrentReceipt()">🖨️ PDF সেভ</button>
         <button type="button" class="btn btn-outline" onclick="closeModal('receiptModal')">বন্ধ করুন</button>
       </div>
     </div>
@@ -1511,6 +1769,19 @@
         <button type="button" class="btn btn-outline" onclick="changeAdminPin()">🔐 পিন পরিবর্তন করুন</button>
         <button type="button" class="btn btn-danger" onclick="clearReports()">সব রিপোর্ট রিসেট করুন</button>
         <button type="button" class="btn btn-primary" onclick="closeModal('reportModal')">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tableQrModal" class="modal-backdrop">
+    <div class="modal" style="max-width:640px;">
+      <div class="modal-header">
+        <div class="modal-title">📱 টেবিল QR ও 58mm প্রিন্টার</div>
+        <button type="button" class="close-btn" onclick="closeModal('tableQrModal')">×</button>
+      </div>
+      <div class="modal-body" id="tableQrModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" onclick="closeModal('tableQrModal')">বন্ধ করুন</button>
       </div>
     </div>
   </div>
@@ -3331,10 +3602,693 @@
       });
     }
 
+    // === Table QR (65 tables), Incoming Order Queue & 58mm Thermal Print ===
+    const QR_SETTINGS_KEY = "pos_table_qr_settings_v1";
+    const DEFAULT_MENU_URL = "https://tastypastypoint-beep.github.io/tasty-pasty-pos/menu.html";
+    let qrSettings = Object.assign(
+      {
+        menuUrl: DEFAULT_MENU_URL,
+        tableCount: 65,
+        autoPrint: false, // Default OFF: POS 1-tap confirm
+        printerMode: "apk_bt", // apk_bt | rawbt | system
+        btPrinterMac: "",
+        btPrinterName: ""
+      },
+      safeJsonParse(localStorage.getItem(QR_SETTINGS_KEY), {}) || {}
+    );
+    let tableOrdersList = [];
+    let seenTableOrderIds = new Set(safeJsonParse(localStorage.getItem("pos_seen_table_orders"), []));
+    let tableQrActiveTab = "orders";
+    let qrSearchValue = "";
+    let isAcceptingTableOrder = false;
+
+    function saveQrSettings() {
+      localStorage.setItem(QR_SETTINGS_KEY, JSON.stringify(qrSettings));
+    }
+
+    function playNewTableOrderChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [880, 1175];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + idx * 0.16 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.16);
+          osc.stop(ctx.currentTime + idx * 0.16 + 0.28);
+        });
+      } catch {}
+    }
+
+    function updateTableOrderBadge() {
+      const pendingCount = tableOrdersList.filter((o) => o && o.status === "new").length;
+      const badge = document.getElementById("tableOrderCount");
+      if (badge) badge.textContent = String(pendingCount);
+      const btn = document.getElementById("tableQrHeaderBtn");
+      if (btn) {
+        if (pendingCount > 0) {
+          btn.style.background = "linear-gradient(135deg, #f59e0b, #d97706)";
+          btn.style.color = "#ffffff";
+        } else {
+          btn.style.background = "";
+          btn.style.color = "";
+        }
+      }
+    }
+
+    function build58mmReceiptLines(order) {
+      const lines = [];
+      lines.push("Tasty & Pasty Point");
+      lines.push("SR Office Puthia, Rajshahi");
+      lines.push("ফোন: ০১৩১৬০৮০৯৬০");
+      lines.push("----------------------------");
+      lines.push(`মেমো নং: #${order.invoice}`);
+      if (order.tableNo) lines.push(`টেবিল নং: ${order.tableNo}`);
+      lines.push(`তারিখ: ${order.date || new Date().toLocaleString("bn-BD")}`);
+      lines.push(`কাস্টমার: ${order.customer || "নগদ কাস্টমার"}`);
+      lines.push(`ধরন: ${order.deliveryType || "Cash Delivery"}`);
+      lines.push("----------------------------");
+      (order.items || []).forEach((it) => {
+        lines.push(`${it.name}`);
+        lines.push(`  ${it.qty} x ৳${it.price} = ৳${it.subtotal}`);
+      });
+      lines.push("----------------------------");
+      const subVal = Number(order.subtotal ?? order.total) || 0;
+      const discVal = Number(order.discount) || 0;
+      lines.push(`সাব-টোটাল: ৳${subVal}`);
+      if (discVal > 0) lines.push(`ডিসকাউন্ট: -৳${discVal}`);
+      lines.push(`মোট বিল: ৳${order.total}`);
+      lines.push(`জমা: ৳${order.paid}`);
+      lines.push(`বাকি: ৳${order.due}`);
+      if (order.note) {
+        lines.push("----------------------------");
+        lines.push(`নোট: ${order.note}`);
+      }
+      lines.push("----------------------------");
+      lines.push("ধন্যবাদ! আবার আসবেন।");
+      return lines;
+    }
+
+    function build58mmPrintHtml(order) {
+      const rows = (order.items || [])
+        .map((it) => `<tr><td>${escapeHtml(it.name)}<br><small>${it.qty}×৳${it.price}</small></td><td style="text-align:right; vertical-align:bottom;">৳${it.subtotal}</td></tr>`)
+        .join("");
+      const subVal = Number(order.subtotal ?? order.total) || 0;
+      const discVal = Number(order.discount) || 0;
+      return `
+        <div class="receipt-58mm">
+          <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">
+            <div style="font-size:14px; font-weight:700;">Tasty &amp; Pasty Point</div>
+            <div style="font-size:10px;">SR Office Puthia, Rajshahi</div>
+            <div style="font-size:10px;">ফোন: ০১৩১৬০৮০৯৬০</div>
+          </div>
+          <div style="font-size:10px;">মেমো: <strong>#${order.invoice}</strong>${order.tableNo ? ` · <strong>টেবিল ${order.tableNo}</strong>` : ""}</div>
+          <div style="font-size:10px;">${escapeHtml(order.date || "")}</div>
+          <div style="font-size:10px; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">কাস্টমার: ${escapeHtml(order.customer || "নগদ")}</div>
+          <table style="width:100%; border-collapse:collapse; font-size:11px;">
+            <tbody>${rows}</tbody>
+          </table>
+          <div style="border-top:1px dashed #000; margin-top:4px; padding-top:4px; font-size:11px;">
+            <div style="display:flex; justify-content:space-between;"><span>সাব-টোটাল</span><span>৳${subVal}</span></div>
+            ${discVal > 0 ? `<div style="display:flex; justify-content:space-between;"><span>ছাড়</span><span>-৳${discVal}</span></div>` : ""}
+            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:13px;"><span>মোট বিল</span><span>৳${order.total}</span></div>
+            <div style="display:flex; justify-content:space-between;"><span>জমা</span><span>৳${order.paid}</span></div>
+            <div style="display:flex; justify-content:space-between;"><span>বাকি</span><span>৳${order.due}</span></div>
+          </div>
+          ${order.note ? `<div style="border-top:1px dashed #000; margin-top:4px; padding-top:3px; font-size:10px;">নোট: ${escapeHtml(order.note)}</div>` : ""}
+          <div style="text-align:center; border-top:1px dashed #000; margin-top:6px; padding-top:4px; font-size:10px;">ধন্যবাদ! আবার আসবেন।</div>
+        </div>`;
+    }
+
+    function sendRawBtPrint(text) {
+      try {
+        const b64 = btoa(unescape(encodeURIComponent(text + "\n\n\n")));
+        const a = document.createElement("a");
+        a.href = `rawbt:base64,${b64}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    window.printThermal58Receipt = function (order) {
+      if (!order) return;
+      const lines = build58mmReceiptLines(order);
+      const plainText = lines.join("\n");
+
+      // Priority 1: Native Android Bluetooth 58mm Raster Printer inside POS APK
+      if (
+        qrSettings.printerMode === "apk_bt" &&
+        window.AndroidBridge &&
+        typeof window.AndroidBridge.printThermal58 === "function"
+      ) {
+        const payload = {
+          title: "Tasty & Pasty Point",
+          subtitle: "SR Office Puthia, Rajshahi\nফোন: ০১৩১৬০৮০৯৬০",
+          invoice: String(order.invoice || ""),
+          tableNo: order.tableNo ? String(order.tableNo) : "",
+          date: String(order.date || ""),
+          customer: String(order.customer || "নগদ কাস্টমার"),
+          deliveryType: String(order.deliveryType || "Cash Delivery"),
+          subtotal: Number(order.subtotal ?? order.total) || 0,
+          discount: Number(order.discount) || 0,
+          total: Number(order.total) || 0,
+          paid: Number(order.paid) || 0,
+          due: Number(order.due) || 0,
+          note: String(order.note || ""),
+          items: Array.isArray(order.items) ? order.items : [],
+          footer: "ধন্যবাদ! আবার আসবেন।",
+          plainText
+        };
+        const res = window.AndroidBridge.printThermal58(JSON.stringify(payload));
+        if (res === "OK") {
+          showToast(`58mm প্রিন্টারে মেমো #${order.invoice} পাঠানো হয়েছে।`, "success");
+          return;
+        }
+        if (res && res !== "OK") {
+          showToast(`58mm প্রিন্টার: ${res}`, "info");
+        }
+      }
+
+      // Priority 2: RawBT Android App intent
+      if (qrSettings.printerMode === "rawbt") {
+        sendRawBtPrint(plainText);
+        showToast("RawBT অ্যাপে 58mm প্রিন্ট পাঠানো হয়েছে।", "info");
+        return;
+      }
+
+      // Priority 3: 58mm CSS System Print Fallback
+      document.body.classList.remove("print-qr-sheet");
+      document.body.classList.add("print-58mm");
+      document.getElementById("printOnlyArea").innerHTML = build58mmPrintHtml(order);
+      if (window.AndroidBridge && typeof window.AndroidBridge.printPage === "function") {
+        window.AndroidBridge.printPage();
+      } else {
+        try {
+          window.print();
+        } catch {}
+      }
+      setTimeout(() => document.body.classList.remove("print-58mm"), 1500);
+    };
+
+    window.printThermal58Current = function () {
+      if (!lastReceiptOrder) return;
+      printThermal58Receipt(lastReceiptOrder);
+    };
+
+    window.testPrint58 = function () {
+      printThermal58Receipt({
+        invoice: "TEST",
+        tableNo: 1,
+        date: new Date().toLocaleString("bn-BD"),
+        customer: "টেস্ট প্রিন্ট",
+        deliveryType: "Table #1",
+        items: [{ name: "চিকেন বার্গার", price: 120, qty: 1, subtotal: 120 }],
+        subtotal: 120,
+        discount: 0,
+        total: 120,
+        paid: 120,
+        due: 0,
+        note: "58mm প্রিন্টার টেস্ট সফল!"
+      });
+    };
+
+    function generateQrDataUrl(text) {
+      if (typeof window.qrcode === "function") {
+        try {
+          const qr = window.qrcode(0, "M");
+          qr.addData(text);
+          qr.make();
+          return qr.createDataURL(5, 2);
+        } catch {}
+      }
+      return "";
+    }
+
+    function getTableMenuUrl(tableNum) {
+      const base = (qrSettings.menuUrl || DEFAULT_MENU_URL).trim();
+      const sep = base.includes("?") ? "&" : "?";
+      return `${base}${sep}table=${tableNum}`;
+    }
+
+    window.printSingleTableQr = function (tableNum) {
+      const url = getTableMenuUrl(tableNum);
+      const dataUrl = generateQrDataUrl(url);
+      if (!dataUrl) {
+        showToast("QR কোড তৈরি করতে ইন্টারনেট সংযোগ চেক করুন।", "error");
+        return;
+      }
+      document.body.classList.remove("print-58mm");
+      document.body.classList.add("print-qr-sheet");
+      document.getElementById("printOnlyArea").innerHTML = `
+        <div style="padding:20px; text-align:center;">
+          <div class="qr-print-tile" style="max-width:260px; margin:0 auto; padding:20px;">
+            <div class="shop" style="font-size:16px;">Tasty &amp; Pasty Point</div>
+            <div class="tbl" style="font-size:24px; margin:6px 0 10px;">টেবিল নং ${tableNum}</div>
+            <img src="${dataUrl}" alt="Table ${tableNum} QR" style="width:180px; height:180px;" />
+            <div class="hint" style="font-size:13px; font-weight:600; margin-top:6px;">স্ক্যান করে মেনু দেখুন ও অর্ডার করুন</div>
+          </div>
+        </div>`;
+      if (window.AndroidBridge && typeof window.AndroidBridge.printPage === "function") {
+        window.AndroidBridge.printPage();
+      } else {
+        try {
+          window.print();
+        } catch {}
+      }
+      setTimeout(() => document.body.classList.remove("print-qr-sheet"), 1500);
+    };
+
+    window.printAllTableQrs = function () {
+      const total = Math.max(1, Math.min(120, Number(qrSettings.tableCount) || 65));
+      let tiles = "";
+      for (let i = 1; i <= total; i++) {
+        const dataUrl = generateQrDataUrl(getTableMenuUrl(i));
+        if (!dataUrl) {
+          showToast("QR লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দিয়ে রিলোড করুন।", "error");
+          return;
+        }
+        tiles += `
+          <div class="qr-print-tile">
+            <div class="shop">Tasty &amp; Pasty Point</div>
+            <div class="tbl">টেবিল ${i}</div>
+            <img src="${dataUrl}" alt="Table ${i} QR" />
+            <div class="hint">স্ক্যান করে অর্ডার করুন</div>
+          </div>`;
+      }
+      document.body.classList.remove("print-58mm");
+      document.body.classList.add("print-qr-sheet");
+      document.getElementById("printOnlyArea").innerHTML = `<div class="qr-print-sheet">${tiles}</div>`;
+      if (window.AndroidBridge && typeof window.AndroidBridge.printPage === "function") {
+        window.AndroidBridge.printPage();
+      } else {
+        try {
+          window.print();
+        } catch {}
+      }
+      setTimeout(() => document.body.classList.remove("print-qr-sheet"), 1500);
+    };
+
+    window.copyTableQrLink = function (tableNum) {
+      const url = getTableMenuUrl(tableNum);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast(`টেবিল ${tableNum} লিংক কপি হয়েছে।`, "success")).catch(() => showToast(url, "info"));
+      } else {
+        showToast(url, "info");
+      }
+    };
+
+    window.acceptTableOrder = async function (orderId) {
+      if (isAcceptingTableOrder) return;
+      const tOrder = tableOrdersList.find((o) => o && o.id === orderId);
+      if (!tOrder || tOrder.status !== "new") return;
+
+      isAcceptingTableOrder = true;
+      try {
+        const [seqRes, ordRes, archRes, sessRes, archResetRes] = await Promise.all([
+          dbReadStatus("invoiceSeq"),
+          dbReadStatus("orders"),
+          dbReadStatus("archiveSales"),
+          dbReadStatus("sessionResetAt"),
+          dbReadStatus("archiveResetAt")
+        ]);
+
+        if (sessRes.ok && typeof sessRes.data === "string" && sessRes.data) {
+          if (!sessionResetAt || Date.parse(sessRes.data) > Date.parse(sessionResetAt)) {
+            sessionResetAt = sessRes.data;
+            localStorage.setItem("pos_session_reset_at", sessionResetAt);
+          }
+        }
+        if (archResetRes.ok && typeof archResetRes.data === "string" && archResetRes.data) {
+          if (!archiveResetAt || Date.parse(archResetRes.data) > Date.parse(archiveResetAt)) {
+            archiveResetAt = archResetRes.data;
+            localStorage.setItem("pos_archive_reset_at", archiveResetAt);
+          }
+        }
+        if (ordRes.ok) {
+          sales = ordRes.data === null ? (sessionResetAt ? [] : sales) : mergeOrdersByKey(sales, ordRes.data, sessionResetAt);
+        }
+        if (archRes.ok) {
+          archiveSales = archRes.data === null ? (archiveResetAt ? [] : archiveSales) : mergeOrdersByKey(archiveSales, archRes.data, archiveResetAt);
+        }
+
+        const remoteSeq = seqRes.ok ? seqRes.data : null;
+        const assignedInvoice =
+          typeof remoteSeq === "number" && remoteSeq >= 1001
+            ? (sales.length === 0 ? remoteSeq : Math.max(invoiceSeq, remoteSeq))
+            : invoiceSeq;
+
+        const items = Array.isArray(tOrder.items) ? tOrder.items : [];
+        let subtotal = 0;
+        const normItems = items.map((it) => {
+          const qty = Math.max(1, Number(it.qty) || 1);
+          const price = Number(it.price) || 0;
+          const lineSub = price * qty;
+          subtotal += lineSub;
+          const prod = products.find((p) => Number(p.id) === Number(it.id));
+          if (prod) prod.stock = Math.max(0, prod.stock - qty);
+          return { id: Number(it.id) || 0, name: String(it.name || ""), price, qty, subtotal: lineSub };
+        });
+
+        const nowIso = new Date().toISOString();
+        const ym = getCurrentYearMonth(nowIso);
+        const displayDate = new Date().toLocaleString("bn-BD");
+        const tblNum = Number(tOrder.tableNo) || 0;
+        const customerLabel = tOrder.customer ? String(tOrder.customer) : `টেবিল ${tblNum}`;
+        const deliveryLabel = tblNum > 0 ? `Table #${tblNum}` : "Table Order";
+
+        const orderRecord = enrichOrderRecord({
+          invoice: assignedInvoice,
+          orderKey: nowIso + "#" + assignedInvoice,
+          date: displayDate,
+          createdAt: nowIso,
+          year: ym.year,
+          month: ym.month,
+          yearMonth: ym.yearMonth,
+          customer: customerLabel,
+          tableNo: tblNum,
+          deliveryType: deliveryLabel,
+          subtotal,
+          discount: 0,
+          total: subtotal,
+          paid: subtotal,
+          due: 0,
+          dueSettled: false,
+          note: String(tOrder.note || ""),
+          items: normItems
+        });
+
+        const kitchenTicket = {
+          invoice: assignedInvoice,
+          date: displayDate,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          customer: customerLabel,
+          tableNo: tblNum,
+          deliveryType: deliveryLabel,
+          note: String(tOrder.note || ""),
+          status: "pending",
+          items: normItems
+        };
+
+        sales.push(orderRecord);
+        persistSales();
+
+        let remoteOk = false;
+        let remoteArr = [];
+        try {
+          const kRes = await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/kitchenOrders.json`, { cache: "no-store" });
+          if (kRes.ok) {
+            remoteOk = true;
+            const kData = await kRes.json();
+            remoteArr = Array.isArray(kData) ? kData.filter(Boolean) : [];
+          }
+        } catch {}
+        const baseKitchen = remoteOk ? remoteArr : kitchenOrders;
+        kitchenOrders = [...baseKitchen.filter((k) => Number(k.invoice) !== Number(kitchenTicket.invoice)), kitchenTicket]
+          .sort((a, b) => Number(a.invoice) - Number(b.invoice));
+        localStorage.setItem("pos_kitchen_orders", JSON.stringify(kitchenOrders));
+        dbWrite("kitchenOrders", kitchenOrders);
+
+        persistProducts();
+        persistInvoiceSeq(assignedInvoice + 1);
+        renderProducts();
+
+        // Update table order status on Firebase
+        tOrder.status = "accepted";
+        tOrder.invoice = assignedInvoice;
+        tOrder.updatedAt = nowIso;
+        await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/tableOrders/${encodeURIComponent(orderId)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "accepted", invoice: assignedInvoice, updatedAt: nowIso })
+        });
+
+        updateTableOrderBadge();
+        renderTableQrModalBody();
+        lastReceiptOrder = orderRecord;
+        printThermal58Receipt(orderRecord);
+        showToast(`টেবিল ${tblNum} · মেমো #${assignedInvoice} কনফার্ম ও কিচেনে পাঠানো হয়েছে!`, "success");
+      } catch {
+        showToast("অর্ডার কনফার্ম করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।", "error");
+      } finally {
+        isAcceptingTableOrder = false;
+      }
+    };
+
+    window.rejectTableOrder = async function (orderId) {
+      const tOrder = tableOrdersList.find((o) => o && o.id === orderId);
+      if (!tOrder) return;
+      tOrder.status = "rejected";
+      try {
+        await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/tableOrders/${encodeURIComponent(orderId)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "rejected", updatedAt: new Date().toISOString() })
+        });
+      } catch {}
+      updateTableOrderBadge();
+      renderTableQrModalBody();
+      showToast(`টেবিল ${tOrder.tableNo} অর্ডার বাতিল করা হয়েছে।`, "info");
+    };
+
+    window.setTableQrTab = function (tab) {
+      tableQrActiveTab = tab;
+      renderTableQrModalBody();
+    };
+
+    window.updateQrConfig = function () {
+      const urlInput = document.getElementById("qrMenuUrlInput");
+      const countInput = document.getElementById("qrTableCountInput");
+      if (urlInput && urlInput.value.trim()) qrSettings.menuUrl = urlInput.value.trim();
+      if (countInput) {
+        qrSettings.tableCount = Math.max(1, Math.min(120, Math.floor(Number(countInput.value) || 65)));
+      }
+      saveQrSettings();
+      renderTableQrModalBody();
+      showToast("টেবিল QR সেটিংস সেভ হয়েছে।", "success");
+    };
+
+    window.onQrSearchInput = function (val) {
+      qrSearchValue = String(val || "").trim();
+      renderQrCardsOnly();
+    };
+
+    window.toggleQrAutoPrint = function (checked) {
+      qrSettings.autoPrint = !!checked;
+      saveQrSettings();
+      showToast(checked ? "অটো-প্রিন্ট চালু হয়েছে।" : "১-ট্যাপ কনফার্ম মোড চালু হয়েছে।", "info");
+    };
+
+    window.setPrinterMode = function (mode) {
+      qrSettings.printerMode = mode;
+      saveQrSettings();
+      renderTableQrModalBody();
+    };
+
+    window.selectBtPrinter = function (mac, name) {
+      qrSettings.btPrinterMac = mac;
+      qrSettings.btPrinterName = name;
+      saveQrSettings();
+      if (window.AndroidBridge && typeof window.AndroidBridge.setPrinterAddress === "function") {
+        window.AndroidBridge.setPrinterAddress(mac);
+      }
+      renderTableQrModalBody();
+      showToast(`প্রিন্টার সেট হয়েছে: ${name}`, "success");
+    };
+
+    function renderQrCardsOnly() {
+      const grid = document.getElementById("qrCardsGrid");
+      if (!grid) return;
+      const total = Math.max(1, Math.min(120, Number(qrSettings.tableCount) || 65));
+      let html = "";
+      for (let i = 1; i <= total; i++) {
+        if (qrSearchValue && !String(i).includes(qrSearchValue)) continue;
+        const dataUrl = generateQrDataUrl(getTableMenuUrl(i));
+        html += `
+          <div class="qr-card">
+            <div class="qr-card-table">টেবিল ${i}</div>
+            <div class="qr-card-svg">${dataUrl ? `<img src="${dataUrl}" alt="Table ${i}" />` : `<span style="font-size:0.72rem; color:#dc2626;">অফলাইন</span>`}</div>
+            <div class="qr-card-btns">
+              <button type="button" onclick="printSingleTableQr(${i})">প্রিন্ট</button>
+              <button type="button" onclick="copyTableQrLink(${i})">লিংক</button>
+            </div>
+          </div>`;
+      }
+      grid.innerHTML = html || `<div style="grid-column:1/-1; text-align:center; color:#6b7280; padding:16px;">কোনো টেবিল পাওয়া যায়নি।</div>`;
+    }
+
+    window.renderTableQrModalBody = function () {
+      const body = document.getElementById("tableQrModalBody");
+      if (!body) return;
+      const pending = tableOrdersList.filter((o) => o && o.status === "new").sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+
+      const tabsHtml = `
+        <div class="qr-tabs">
+          <button type="button" class="qr-tab-btn ${tableQrActiveTab === "orders" ? "active" : ""}" onclick="setTableQrTab('orders')">🛎️ অর্ডার (${pending.length})</button>
+          <button type="button" class="qr-tab-btn ${tableQrActiveTab === "qr" ? "active" : ""}" onclick="setTableQrTab('qr')">📱 ৬৫ টেবিল QR</button>
+          <button type="button" class="qr-tab-btn ${tableQrActiveTab === "printer" ? "active" : ""}" onclick="setTableQrTab('printer')">🖨️ 58mm প্রিন্ট</button>
+        </div>`;
+
+      if (tableQrActiveTab === "orders") {
+        if (pending.length === 0) {
+          body.innerHTML = tabsHtml + `<div class="due-empty-card"><div style="font-size:1.5rem; margin-bottom:4px;">🛎️</div><strong>কোনো নতুন টেবিল অর্ডার নেই</strong><div style="font-size:0.82rem; color:#6b7280; margin-top:4px;">কাস্টমার টেবিল QR স্ক্যান করে অর্ডার দিলে সাথে সাথে এখানে চলে আসবে।</div></div>`;
+          return;
+        }
+        const cards = pending
+          .map((o) => {
+            const itemsHtml = (o.items || [])
+              .map((it) => `<div class="torder-item-line"><span>${escapeHtml(it.name)} × ${it.qty}</span><span>৳ ${it.subtotal}</span></div>`)
+              .join("");
+            const noteHtml = o.note ? `<div class="torder-note">নোট: ${escapeHtml(o.note)}</div>` : "";
+            return `
+              <div class="torder-card">
+                <div class="torder-head">
+                  <div class="torder-table-title">টেবিল নং ${escapeHtml(o.tableNo)}</div>
+                  <div class="torder-total">৳ ${Number(o.total) || 0}</div>
+                </div>
+                <div class="torder-meta">${escapeHtml(o.customer || "কাস্টমার")}${o.phone ? ` · ${escapeHtml(o.phone)}` : ""} · ${escapeHtml(o.displayDate || "")}</div>
+                <div class="torder-items">${itemsHtml}</div>
+                ${noteHtml}
+                <div class="torder-actions">
+                  <button type="button" class="btn btn-success" onclick="acceptTableOrder('${escapeHtml(o.id)}')">✅ কনফার্ম ও 58mm প্রিন্ট</button>
+                  <button type="button" class="btn btn-outline" style="flex:0.42; color:#dc2626;" onclick="rejectTableOrder('${escapeHtml(o.id)}')">বাতিল</button>
+                </div>
+              </div>`;
+          })
+          .join("");
+        body.innerHTML = tabsHtml + cards;
+        return;
+      }
+
+      if (tableQrActiveTab === "qr") {
+        body.innerHTML =
+          tabsHtml +
+          `
+          <div style="background:#faf9f8; border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:10px;">
+            <label class="label-muted">মেনু পেজের লিংক (GitHub Pages)</label>
+            <input id="qrMenuUrlInput" type="url" class="input-url" value="${escapeHtml(qrSettings.menuUrl)}" style="margin-bottom:8px;" />
+            <div style="display:flex; gap:8px; align-items:flex-end;">
+              <div style="width:100px;">
+                <label class="label-muted">মোট টেবিল</label>
+                <input id="qrTableCountInput" type="number" min="1" max="120" class="input-url" value="${Number(qrSettings.tableCount) || 65}" />
+              </div>
+              <button type="button" class="btn btn-primary" style="min-height:40px;" onclick="updateQrConfig()">সেভ করুন</button>
+              <button type="button" class="btn btn-success" style="min-height:40px; flex:1;" onclick="printAllTableQrs()">🖨️ সব QR প্রিন্ট</button>
+            </div>
+          </div>
+          <input type="search" class="input-url" placeholder="টেবিল নম্বর দিয়ে খুঁজুন (যেমন: 12)" value="${escapeHtml(qrSearchValue)}" oninput="onQrSearchInput(this.value)" />
+          <div id="qrCardsGrid" class="qr-grid-wrap"></div>`;
+        renderQrCardsOnly();
+        return;
+      }
+
+      // Printer settings tab
+      let btDevices = [];
+      const hasNativeBt = !!(window.AndroidBridge && typeof window.AndroidBridge.listBluetoothPrinters === "function");
+      if (hasNativeBt) {
+        try {
+          btDevices = JSON.parse(window.AndroidBridge.listBluetoothPrinters() || "[]");
+        } catch {}
+      }
+      const btListHtml = hasNativeBt
+        ? btDevices.length > 0
+          ? btDevices
+              .map(
+                (d) => `
+              <div class="printer-list-item ${qrSettings.btPrinterMac === d.address ? "selected" : ""}">
+                <div><strong>${escapeHtml(d.name || "Bluetooth Printer")}</strong><div style="font-size:0.72rem; color:#6b7280;">${escapeHtml(d.address)}</div></div>
+                <button type="button" class="btn ${qrSettings.btPrinterMac === d.address ? "btn-success" : "btn-outline"}" style="padding:5px 10px; font-size:0.76rem;" onclick="selectBtPrinter('${escapeHtml(d.address)}', '${escapeHtml(d.name || "Printer")}')">${qrSettings.btPrinterMac === d.address ? "সিলেক্টেড" : "সিলেক্ট"}</button>
+              </div>`
+              )
+              .join("")
+          : `<div style="font-size:0.82rem; color:#6b7280; padding:8px 0;">কোনো পেয়ার করা Bluetooth প্রিন্টার পাওয়া যায়নি। আগে ফোনের Bluetooth Settings থেকে 58mm প্রিন্টার Pair করুন।</div>`
+        : `<div style="font-size:0.8rem; color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:8px; margin-top:6px;">সরাসরি Bluetooth 58mm প্রিন্টের জন্য নতুন <strong>POS APK (deploy-pages.yml)</strong> ইনস্টল করুন। ব্রাউজার মোডে RawBT বা সিস্টেম প্রিন্ট ব্যবহার করতে পারেন।</div>`;
+
+      body.innerHTML =
+        tabsHtml +
+        `
+        <div class="printer-setting-row">
+          <div>
+            <strong>অটো-প্রিন্ট (কনফার্ম ছাড়াই)</strong>
+            <div style="font-size:0.76rem; color:#6b7280;">বন্ধ থাকলে POS-এ ১-ট্যাপ কনফার্ম করার পর বিল প্রিন্ট হবে।</div>
+          </div>
+          <input type="checkbox" style="width:22px; height:22px;" ${qrSettings.autoPrint ? "checked" : ""} onchange="toggleQrAutoPrint(this.checked)" />
+        </div>
+        <div class="printer-setting-row" style="flex-direction:column; align-items:stretch;">
+          <strong>58mm প্রিন্ট মোড</strong>
+          <select class="input-url" onchange="setPrinterMode(this.value)">
+            <option value="apk_bt" ${qrSettings.printerMode === "apk_bt" ? "selected" : ""}>POS APK Bluetooth প্রিন্টার (বাংলাসহ ক্লিয়ার প্রিন্ট)</option>
+            <option value="rawbt" ${qrSettings.printerMode === "rawbt" ? "selected" : ""}>RawBT অ্যাপের মাধ্যমে প্রিন্ট</option>
+            <option value="system" ${qrSettings.printerMode === "system" ? "selected" : ""}>সিস্টেম প্রিন্ট ডায়ালগ (58mm)</option>
+          </select>
+        </div>
+        <div style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>Bluetooth 58mm প্রিন্টার তালিকা</strong>
+            <button type="button" class="btn btn-outline" style="padding:4px 8px; font-size:0.74rem;" onclick="renderTableQrModalBody()">রিফ্রেশ</button>
+          </div>
+          ${btListHtml}
+        </div>
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-success" style="width:100%; min-height:44px;" onclick="testPrint58()">🖨️ টেস্ট প্রিন্ট করুন (58mm)</button>
+        </div>`;
+    };
+
+    window.openTableQrModal = function () {
+      const pendingCount = tableOrdersList.filter((o) => o && o.status === "new").length;
+      if (pendingCount > 0) tableQrActiveTab = "orders";
+      renderTableQrModalBody();
+      document.getElementById("tableQrModal").classList.add("open");
+    };
+
+    async function pollTableOrders() {
+      if (!FIREBASE_DB_URL) return;
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/${ROOT_PATH}/tableOrders.json`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const arr = toArraySafe(data).filter((o) => o && o.id);
+        tableOrdersList = arr;
+
+        const incomingNew = arr.filter((o) => o.status === "new" && !seenTableOrderIds.has(o.id));
+        if (incomingNew.length > 0) {
+          incomingNew.forEach((o) => seenTableOrderIds.add(o.id));
+          localStorage.setItem("pos_seen_table_orders", JSON.stringify(Array.from(seenTableOrderIds).slice(-200)));
+          playNewTableOrderChime();
+          const first = incomingNew[0];
+          if (qrSettings.autoPrint) {
+            showToast(`টেবিল ${first.tableNo} থেকে নতুন অর্ডার! অটো-প্রিন্ট হচ্ছে...`, "info");
+            await acceptTableOrder(first.id);
+          } else {
+            showToast(`নতুন অর্ডার এসেছে — টেবিল ${first.tableNo} (৳${first.total})! কনফার্ম করতে "টেবিল QR" চাপুন।`, "info");
+          }
+        }
+
+        updateTableOrderBadge();
+        if (document.getElementById("tableQrModal")?.classList.contains("open") && tableQrActiveTab === "orders") {
+          renderTableQrModalBody();
+        }
+      } catch {}
+    }
+
     updateInstallBtn();
     syncDueOrdersFromArchive(false);
     renderProducts();
     hydrateFromFirebase();
+    pollTableOrders();
+    setInterval(pollTableOrders, 3500);
   </script>
 </body>
 </html>
