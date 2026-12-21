@@ -42,6 +42,9 @@ jobs:
             if [ -f manifest-pos-standalone.webmanifest ]; then
               cp -f manifest-pos-standalone.webmanifest dist/manifest-pos-standalone.webmanifest
             fi
+            if [ -f menu.html ]; then
+              cp -f menu.html dist/menu.html
+            fi
           fi
 
       - name: Setup Capacitor and build Android project
@@ -353,24 +356,55 @@ jobs:
 
           const mainActivityJava = `package ${pkgName};
 
+          import android.Manifest;
+          import android.bluetooth.BluetoothAdapter;
+          import android.bluetooth.BluetoothDevice;
+          import android.bluetooth.BluetoothSocket;
           import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.graphics.Bitmap;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
           import android.os.Build;
           import android.os.Bundle;
           import android.print.PrintAttributes;
           import android.print.PrintDocumentAdapter;
           import android.print.PrintManager;
+          import android.text.Layout;
+          import android.text.StaticLayout;
+          import android.text.TextPaint;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.io.ByteArrayOutputStream;
+          import java.io.OutputStream;
+          import java.util.Set;
+          import java.util.UUID;
+          import java.util.concurrent.ExecutorService;
+          import java.util.concurrent.Executors;
 
           public class MainActivity extends BridgeActivity {
+              private static final String PREFS = "tasty_pos_prefs";
+              private static final String KEY_PRINTER_MAC = "bt_printer_mac";
+              private static final int REQ_BT = 5201;
+              private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+              private static final int WIDTH_58MM = 384;
+
               private boolean bridgeConfigured = false;
+              private final ExecutorService printExec = Executors.newSingleThreadExecutor();
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   configureWebViewBridge();
+                  requestBtPermissionIfNeeded();
               }
 
               @Override
@@ -383,6 +417,35 @@ jobs:
               public void onResume() {
                   super.onResume();
                   configureWebViewBridge();
+              }
+
+              @Override
+              public void onDestroy() {
+                  printExec.shutdownNow();
+                  super.onDestroy();
+              }
+
+              private boolean hasBtConnectPermission() {
+                  if (Build.VERSION.SDK_INT >= 31) {
+                      return ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
+                              == PackageManager.PERMISSION_GRANTED;
+                  }
+                  return true;
+              }
+
+              private void requestBtPermissionIfNeeded() {
+                  if (Build.VERSION.SDK_INT >= 31 && !hasBtConnectPermission()) {
+                      try {
+                          ActivityCompat.requestPermissions(
+                                  this,
+                                  new String[]{
+                                          Manifest.permission.BLUETOOTH_CONNECT,
+                                          Manifest.permission.BLUETOOTH_SCAN
+                                  },
+                                  REQ_BT
+                          );
+                      } catch (Exception ignored) {}
+                  }
               }
 
               private void configureWebViewBridge() {
@@ -399,6 +462,186 @@ jobs:
                           bridgeConfigured = true;
                       }
                   } catch (Exception ignored) {}
+              }
+
+              private StaticLayout makeLayout(String text, TextPaint paint, int width, Layout.Alignment align) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      return StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
+                              .setAlignment(align)
+                              .setLineSpacing(2f, 1.05f)
+                              .setIncludePad(true)
+                              .build();
+                  } else {
+                      return new StaticLayout(text, paint, width, align, 1.05f, 2f, true);
+                  }
+              }
+
+              private Bitmap renderReceiptBitmap(JSONObject data) {
+                  int w = WIDTH_58MM;
+                  int pad = 10;
+                  int innerW = w - pad * 2;
+
+                  TextPaint titlePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                  titlePaint.setColor(Color.BLACK);
+                  titlePaint.setTextSize(28f);
+                  titlePaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+
+                  TextPaint subPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                  subPaint.setColor(Color.BLACK);
+                  subPaint.setTextSize(20f);
+
+                  TextPaint bodyPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                  bodyPaint.setColor(Color.BLACK);
+                  bodyPaint.setTextSize(22f);
+
+                  TextPaint boldPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                  boldPaint.setColor(Color.BLACK);
+                  boldPaint.setTextSize(24f);
+                  boldPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+
+                  StringBuilder headerSb = new StringBuilder();
+                  headerSb.append(data.optString("title", "Tasty & Pasty Point"));
+                  String subtitle = data.optString("subtitle", "");
+                  if (!subtitle.isEmpty()) headerSb.append("\\n").append(subtitle);
+
+                  StringBuilder bodySb = new StringBuilder();
+                  bodySb.append("--------------------------------\\n");
+                  bodySb.append("মেমো নং: #").append(data.optString("invoice", "")).append("\\n");
+                  String tbl = data.optString("tableNo", "");
+                  if (!tbl.isEmpty() && !"0".equals(tbl)) {
+                      bodySb.append("টেবিল নং: ").append(tbl).append("\\n");
+                  }
+                  String dt = data.optString("date", "");
+                  if (!dt.isEmpty()) bodySb.append(dt).append("\\n");
+                  bodySb.append("কাস্টমার: ").append(data.optString("customer", "নগদ কাস্টমার")).append("\\n");
+                  bodySb.append("--------------------------------\\n");
+
+                  JSONArray items = data.optJSONArray("items");
+                  if (items != null) {
+                      for (int i = 0; i < items.length(); i++) {
+                          JSONObject it = items.optJSONObject(i);
+                          if (it == null) continue;
+                          String name = it.optString("name", "");
+                          int qty = it.optInt("qty", 1);
+                          int price = it.optInt("price", 0);
+                          int sub = it.optInt("subtotal", qty * price);
+                          bodySb.append(name).append("\\n");
+                          bodySb.append("  ").append(qty).append(" x ৳").append(price).append("  =  ৳").append(sub).append("\\n");
+                      }
+                  }
+                  bodySb.append("--------------------------------\\n");
+                  bodySb.append("সাব-টোটাল: ৳").append(data.optInt("subtotal", 0)).append("\\n");
+                  int disc = data.optInt("discount", 0);
+                  if (disc > 0) bodySb.append("ডিসকাউন্ট: -৳").append(disc).append("\\n");
+
+                  String totalLine = "মোট বিল: ৳" + data.optInt("total", 0);
+
+                  StringBuilder footSb = new StringBuilder();
+                  footSb.append("জমা: ৳").append(data.optInt("paid", 0))
+                        .append("  |  বাকি: ৳").append(data.optInt("due", 0));
+                  String note = data.optString("note", "");
+                  if (!note.isEmpty()) footSb.append("\\nনোট: ").append(note);
+                  footSb.append("\\n--------------------------------\\n");
+                  footSb.append(data.optString("footer", "ধন্যবাদ! আবার আসবেন।"));
+
+                  StaticLayout lTitle = makeLayout(data.optString("title", "Tasty & Pasty Point"), titlePaint, innerW, Layout.Alignment.ALIGN_CENTER);
+                  StaticLayout lSub = makeLayout(subtitle, subPaint, innerW, Layout.Alignment.ALIGN_CENTER);
+                  StaticLayout lBody = makeLayout(bodySb.toString(), bodyPaint, innerW, Layout.Alignment.ALIGN_NORMAL);
+                  StaticLayout lTotal = makeLayout(totalLine, boldPaint, innerW, Layout.Alignment.ALIGN_NORMAL);
+                  StaticLayout lFoot = makeLayout(footSb.toString(), subPaint, innerW, Layout.Alignment.ALIGN_CENTER);
+
+                  int totalH = 14 + lTitle.getHeight() + (subtitle.isEmpty() ? 0 : lSub.getHeight() + 2)
+                          + lBody.getHeight() + lTotal.getHeight() + 4 + lFoot.getHeight() + 36;
+
+                  Bitmap bmp = Bitmap.createBitmap(w, Math.max(64, totalH), Bitmap.Config.ARGB_8888);
+                  Canvas canvas = new Canvas(bmp);
+                  canvas.drawColor(Color.WHITE);
+
+                  float y = 10f;
+                  canvas.save();
+                  canvas.translate(pad, y);
+                  lTitle.draw(canvas);
+                  canvas.restore();
+                  y += lTitle.getHeight() + 2f;
+
+                  if (!subtitle.isEmpty()) {
+                      canvas.save();
+                      canvas.translate(pad, y);
+                      lSub.draw(canvas);
+                      canvas.restore();
+                      y += lSub.getHeight() + 2f;
+                  }
+
+                  canvas.save();
+                  canvas.translate(pad, y);
+                  lBody.draw(canvas);
+                  canvas.restore();
+                  y += lBody.getHeight();
+
+                  canvas.save();
+                  canvas.translate(pad, y);
+                  lTotal.draw(canvas);
+                  canvas.restore();
+                  y += lTotal.getHeight() + 4f;
+
+                  canvas.save();
+                  canvas.translate(pad, y);
+                  lFoot.draw(canvas);
+                  canvas.restore();
+
+                  return bmp;
+              }
+
+              private byte[] bitmapToEscPos(Bitmap bmp) {
+                  int width = bmp.getWidth();
+                  int height = bmp.getHeight();
+                  int bytesPerRow = (width + 7) / 8;
+                  int[] pixels = new int[width * height];
+                  bmp.getPixels(pixels, 0, width, 0, 0, width, height);
+
+                  ByteArrayOutputStream out = new ByteArrayOutputStream();
+                  // ESC @ initialize
+                  out.write(0x1B);
+                  out.write(0x40);
+
+                  int sliceH = 120;
+                  for (int startY = 0; startY < height; startY += sliceH) {
+                      int h = Math.min(sliceH, height - startY);
+                      // GS v 0 m xL xH yL yH
+                      out.write(0x1D);
+                      out.write(0x76);
+                      out.write(0x30);
+                      out.write(0x00);
+                      out.write(bytesPerRow & 0xFF);
+                      out.write((bytesPerRow >> 8) & 0xFF);
+                      out.write(h & 0xFF);
+                      out.write((h >> 8) & 0xFF);
+
+                      for (int y = startY; y < startY + h; y++) {
+                          for (int bx = 0; bx < bytesPerRow; bx++) {
+                              int b = 0;
+                              for (int bit = 0; bit < 8; bit++) {
+                                  int x = bx * 8 + bit;
+                                  if (x < width) {
+                                      int c = pixels[y * width + x];
+                                      int r = (c >> 16) & 0xFF;
+                                      int g = (c >> 8) & 0xFF;
+                                      int bl = c & 0xFF;
+                                      int lum = (r * 299 + g * 587 + bl * 114) / 1000;
+                                      if (lum < 165) {
+                                          b |= (1 << (7 - bit));
+                                      }
+                                  }
+                              }
+                              out.write(b);
+                          }
+                      }
+                  }
+                  // Feed 4 lines
+                  out.write(0x1B);
+                  out.write(0x64);
+                  out.write(0x04);
+                  return out.toByteArray();
               }
 
               public class PosBridge {
@@ -423,6 +666,93 @@ jobs:
                           } catch (Exception ignored) {}
                       });
                   }
+
+                  @JavascriptInterface
+                  public String listBluetoothPrinters() {
+                      JSONArray arr = new JSONArray();
+                      try {
+                          if (!hasBtConnectPermission()) {
+                              requestBtPermissionIfNeeded();
+                              return arr.toString();
+                          }
+                          BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+                          if (adapter == null || !adapter.isEnabled()) {
+                              return arr.toString();
+                          }
+                          Set<BluetoothDevice> bonded = adapter.getBondedDevices();
+                          if (bonded != null) {
+                              for (BluetoothDevice d : bonded) {
+                                  JSONObject obj = new JSONObject();
+                                  obj.put("name", d.getName() != null ? d.getName() : "Bluetooth Device");
+                                  obj.put("address", d.getAddress());
+                                  arr.put(obj);
+                              }
+                          }
+                      } catch (Exception ignored) {}
+                      return arr.toString();
+                  }
+
+                  @JavascriptInterface
+                  public void setPrinterAddress(String mac) {
+                      SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                      sp.edit().putString(KEY_PRINTER_MAC, mac != null ? mac.trim() : "").apply();
+                  }
+
+                  @JavascriptInterface
+                  public String getPrinterAddress() {
+                      SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                      return sp.getString(KEY_PRINTER_MAC, "");
+                  }
+
+                  @JavascriptInterface
+                  public String printThermal58(final String jsonPayload) {
+                      try {
+                          if (!hasBtConnectPermission()) {
+                              requestBtPermissionIfNeeded();
+                              return "অনুগ্রহ করে Bluetooth অনুমতি দিন।";
+                          }
+                          BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+                          if (adapter == null || !adapter.isEnabled()) {
+                              return "ফোনের Bluetooth চালু করুন।";
+                          }
+                          SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                          String mac = sp.getString(KEY_PRINTER_MAC, "");
+                          if (mac == null || mac.trim().isEmpty()) {
+                              return "টেবিল QR > 58mm প্রিন্ট থেকে প্রিন্টার সিলেক্ট করুন।";
+                          }
+                          final BluetoothDevice device = adapter.getRemoteDevice(mac.trim());
+                          final JSONObject data = new JSONObject(jsonPayload);
+                          final Bitmap bmp = renderReceiptBitmap(data);
+                          final byte[] escData = bitmapToEscPos(bmp);
+                          bmp.recycle();
+
+                          printExec.execute(() -> {
+                              BluetoothSocket socket = null;
+                              try {
+                                  adapter.cancelDiscovery();
+                                  socket = device.createRfcommSocketToServiceRecord(SPP_UUID);
+                                  socket.connect();
+                                  OutputStream os = socket.getOutputStream();
+                                  int chunkSize = 1024;
+                                  for (int i = 0; i < escData.length; i += chunkSize) {
+                                      int len = Math.min(chunkSize, escData.length - i);
+                                      os.write(escData, i, len);
+                                      os.flush();
+                                      try { Thread.sleep(15); } catch (InterruptedException ignored) {}
+                                  }
+                                  try { Thread.sleep(250); } catch (InterruptedException ignored) {}
+                              } catch (Exception ignored) {
+                              } finally {
+                                  if (socket != null) {
+                                      try { socket.close(); } catch (Exception ignored) {}
+                                  }
+                              }
+                          });
+                          return "OK";
+                      } catch (Exception e) {
+                          return "প্রিন্ট এরর: প্রিন্টার চালু ও পেয়ার আছে কি দেখুন।";
+                      }
+                  }
               }
           }
           `;
@@ -431,11 +761,18 @@ jobs:
           const manifestPath = "android/app/src/main/AndroidManifest.xml";
           if (fs.existsSync(manifestPath)) {
             let manifest = fs.readFileSync(manifestPath, "utf8");
-            if (!manifest.includes("android.permission.INTERNET")) {
-              manifest = manifest.replace(
-                "<application",
-                '    <uses-permission android:name="android.permission.INTERNET" />\n    <application'
-              );
+            const btPerms = [
+              '<uses-permission android:name="android.permission.INTERNET" />',
+              '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
+              '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />',
+              '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
+              '<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />'
+            ];
+            for (const p of btPerms) {
+              const nameMatch = p.match(/android:name="([^"]+)"/);
+              if (nameMatch && !manifest.includes(nameMatch[1])) {
+                manifest = manifest.replace("<application", `    ${p}\n    <application`);
+              }
             }
             fs.writeFileSync(manifestPath, manifest, "utf8");
           }
@@ -450,7 +787,7 @@ jobs:
               fs.writeFileSync(stylesPath, styles, "utf8");
             }
           }
-          console.log("Configured POS Native Print Bridge for package:", pkgName);
+          console.log("Configured POS Native 58mm Bluetooth & Print Bridge for package:", pkgName);
           EOF_POS_CFG
 
       - name: Build POS Debug APK
