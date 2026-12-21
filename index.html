@@ -3706,6 +3706,7 @@
       return `
         <div class="receipt-58mm">
           <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">
+            <img src="${LOGO_URL}" alt="Tasty &amp; Pasty Point Logo" style="display:block; width:96px; max-width:70%; height:auto; margin:0 auto 4px; object-fit:contain;" />
             <div style="font-size:14px; font-weight:700;">Tasty &amp; Pasty Point</div>
             <div style="font-size:10px;">SR Office Puthia, Rajshahi</div>
             <div style="font-size:10px;">ফোন: ০১৩১৬০৮০৯৬০</div>
@@ -3769,6 +3770,7 @@
           note: String(order.note || ""),
           items: Array.isArray(order.items) ? order.items : [],
           footer: "ধন্যবাদ! আবার আসবেন।",
+          logoBase64: LOGO_URL,
           plainText
         };
         const res = window.AndroidBridge.printThermal58(JSON.stringify(payload));
